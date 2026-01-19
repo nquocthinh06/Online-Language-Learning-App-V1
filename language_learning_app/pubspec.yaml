@@ -1,0 +1,53 @@
+name: language_learning_app
+description: "Online Language Learning App"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.7.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  
+  # State Management
+  provider: ^6.1.2
+  
+  # HTTP Client (for future MySQL backend)
+  http: ^1.2.0
+  
+  # Local Storage
+  shared_preferences: ^2.3.4
+  
+  # Media
+  audioplayers: ^6.1.0
+  video_player: ^2.9.2
+  # record: ^5.1.2  # Temporarily disabled due to compatibility issue
+  permission_handler: ^11.3.1
+  
+  # Notifications
+  # flutter_local_notifications: ^18.0.1  # Temporarily disabled
+  
+  # UI Components
+  cached_network_image: ^3.4.1
+  flutter_svg: ^2.0.16
+  shimmer: ^3.0.0
+  fl_chart: ^0.70.2
+  
+  # Utils
+  intl: ^0.20.2
+  uuid: ^4.5.1
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/audio/
