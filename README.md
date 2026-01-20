@@ -2,7 +2,7 @@
 
 # 📚 Language Learning App
 
-Ứng dụng học ngôn ngữ trực tuyến đầy đủ với **Flutter Mobile App** + **Node.js Backend** + **MySQL Database**.
+Ứng dụng học ngôn ngữ trực tuyến với **Flutter Mobile App** + **Node.js Backend** + **MySQL Database** + **UI/UX Web Prototype (Vite)**.
 
 ---
 
@@ -10,33 +10,39 @@
 
 ```
 language_learning_app/
-├── backend/                    # Node.js + Express + MySQL Backend
-│   ├── config/database.js      # MySQL connection pool
-│   ├── middleware/auth.js      # JWT authentication
-│   ├── routes/                 # API endpoints
-│   │   ├── auth.js            # Đăng ký, đăng nhập
-│   │   ├── courses.js         # CRUD khóa học
-│   │   ├── lessons.js         # CRUD bài học
-│   │   └── progress.js        # Tiến độ học tập
-│   └── server.js              # Express server
+├── backend/                      # Node.js + Express + MySQL Backend
+│   ├── config/database.js        # MySQL connection pool
+│   ├── middleware/auth.js        # JWT authentication
+│   ├── routes/                   # API endpoints
+│   │   ├── auth.js              # Đăng ký, đăng nhập
+│   │   ├── courses.js           # CRUD khóa học
+│   │   ├── lessons.js           # CRUD bài học
+│   │   ├── progress.js          # Tiến độ học tập
+│   │   └── admin.js             # Quản trị hệ thống
+│   └── server.js                # Express server
 │
-├── database/                   # Database schema
-│   └── schema.sql             # MySQL tables
+├── database/                     # Database schema
+│   ├── schema.sql               # MySQL tables
+│   └── reset_progress.sql       # Reset tiến độ học
 │
-└── language_learning_app/      # Flutter Mobile App
-    ├── lib/
-    │   ├── data/              # Sample data
-    │   ├── models/            # Data models
-    │   ├── screens/           # UI screens
-    │   │   ├── admin/         # Admin dashboard
-    │   │   ├── auth/          # Login/Register
-    │   │   ├── chat/          # Chat & messaging
-    │   │   ├── course/        # Course details
-    │   │   ├── exercises/     # Flashcards, Quiz, etc.
-    │   │   ├── schedule/      # Learning schedule
-    │   │   └── settings/      # App settings
-    │   └── services/          # API services
-    └── android/               # Android config
+├── language_learning_app/        # Flutter Mobile App
+│   ├── lib/
+│   │   ├── data/                # Sample data
+│   │   ├── models/              # Data models
+│   │   ├── screens/             # UI screens
+│   │   │   ├── admin/           # Admin dashboard
+│   │   │   ├── auth/            # Login/Register
+│   │   │   ├── chat/            # Chat & messaging
+│   │   │   ├── course/          # Course details
+│   │   │   ├── exercises/       # Flashcards, Quiz, etc.
+│   │   │   ├── schedule/        # Learning schedule
+│   │   │   └── settings/        # App settings
+│   │   └── services/            # API services
+│   └── android/                 # Android config
+│
+├── UI_UX Learning App/           # UI/UX web prototype (Vite)
+├── SPEC_ALIGNMENT.md             # Đối chiếu đặc tả và hiện trạng
+└── Đặc tả hệ thống demo1.docx    # Tài liệu đặc tả
 ```
 
 ---
@@ -72,7 +78,7 @@ CREATE DATABASE language_learning_db;
 
 ```powershell
 # Di chuyển vào thư mục backend
-cd "e:\UTH\Project CNPM\language_learning_app\backend"
+cd backend
 
 # Cài đặt dependencies
 npm install
@@ -116,13 +122,28 @@ Sử dụng script `backend/scripts/seed_admin_teacher.js` để tạo tài kho�
 
 ```powershell
 # Di chuyển vào thư mục Flutter app
-cd "e:\UTH\Project CNPM\language_learning_app\language_learning_app"
+cd language_learning_app
 
 # Cài dependencies
 flutter pub get
 
 # Khởi động emulator và chạy app
 flutter run
+```
+
+---
+
+### Bước 5 (Tuỳ chọn): Chạy UI/UX Web Prototype
+
+```powershell
+# Di chuyển vào thư mục UI/UX
+cd "UI_UX Learning App"
+
+# Cài dependencies
+npm install
+
+# Chạy dev server
+npm run dev
 ```
 
 ---
@@ -145,19 +166,26 @@ Chi tiết đầy đủ xem trong `backend/routes/`.
 ## ✨ Tính Năng Chính
 
 ### 📱 Mobile App
-- 🔐 **Đăng nhập/Đăng ký** bằng Email
-- 🏠 **Dashboard** với thống kê học tập
-- 📚 **Khóa học** Anh, Nhật, Hàn, Trung
+- 🔐 **Đăng nhập/Đăng ký** (Email, Google Sign In) + quên mật khẩu
+- 🏠 **Dashboard** với thống kê học tập và streak
+- 📚 **Khóa học** đa ngôn ngữ, chi tiết bài học
 - ✏️ **Bài tập:** Flashcards, Quiz, Điền từ, Nghe nói
 - 💬 **Chat** với giáo viên
-- 👤 **Profile** và thành tích
-- ⚙️ **Cài đặt:** Dark mode, thông báo
+- 👤 **Profile** + cập nhật thông tin + thành tích
+- ⚙️ **Cài đặt:** Dark mode, thông báo, mục tiêu học
 
 ### 🖥 Backend
-- 🔑 **JWT Authentication**
-- 📊 **MySQL Database**
-- 🔄 **RESTful API**
-- 🛡️ **Middleware** bảo mật
+- 🔑 **JWT Authentication** + reset password (dev)
+- 📊 **MySQL Database** + auto seed mẫu
+- 🔄 **RESTful API** cho học viên/giáo viên/admin
+- 🛡️ **Middleware** bảo mật & phân quyền
+
+---
+
+## 📄 Tài Liệu & Đối Chiếu
+
+- Danh sách chức năng chi tiết: `language_learning_app/DANH_SACH_CHUC_NANG.md`
+- Đối chiếu đặc tả: `SPEC_ALIGNMENT.md`
 
 ---
 
