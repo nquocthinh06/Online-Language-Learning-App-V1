@@ -1,49 +1,54 @@
-# Online-Language-Learning-App-V1
-
 # 📚 Language Learning App
 
 Ứng dụng học ngôn ngữ trực tuyến với **Flutter Mobile App** + **Node.js Backend** + **MySQL Database** + **UI/UX Web Prototype (Vite)**.
 
 ---
 
-## 📦 Cấu Trúc Dự Án
+## 📦 Cấu Trúc Dự Án (Gọn & Đúng Thực Tế)
 
 ```
 language_learning_app/
 ├── backend/                      # Node.js + Express + MySQL Backend
-│   ├── config/database.js        # MySQL connection pool
-│   ├── middleware/auth.js        # JWT authentication
+│   ├── config/                   # DB config
+│   ├── middleware/               # Auth & guards
 │   ├── routes/                   # API endpoints
-│   │   ├── auth.js              # Đăng ký, đăng nhập
-│   │   ├── courses.js           # CRUD khóa học
-│   │   ├── lessons.js           # CRUD bài học
-│   │   ├── progress.js          # Tiến độ học tập
-│   │   └── admin.js             # Quản trị hệ thống
-│   └── server.js                # Express server
+│   ├── scripts/                  # Seed/admin tools
+│   ├── server.js                 # Express server
+│   └── README.md                 # Backend notes
 │
-├── database/                     # Database schema
-│   ├── schema.sql               # MySQL tables
-│   └── reset_progress.sql       # Reset tiến độ học
+├── database/                     # MySQL scripts
+│   ├── schema.sql                # Table schema
+│   ├── add_quiz_attempts.sql     # Quiz attempts tables
+│   ├── fix_permissions.sql       # Fix permissions
+│   └── reset_progress.sql        # Reset học tập
 │
 ├── language_learning_app/        # Flutter Mobile App
+│   ├── assets/                   # Images/Audio
 │   ├── lib/
-│   │   ├── data/                # Sample data
-│   │   ├── models/              # Data models
-│   │   ├── screens/             # UI screens
-│   │   │   ├── admin/           # Admin dashboard
-│   │   │   ├── auth/            # Login/Register
-│   │   │   ├── chat/            # Chat & messaging
-│   │   │   ├── course/          # Course details
-│   │   │   ├── exercises/       # Flashcards, Quiz, etc.
-│   │   │   ├── schedule/        # Learning schedule
-│   │   │   └── settings/        # App settings
-│   │   └── services/            # API services
-│   └── android/                 # Android config
+│   │   ├── data/                 # Sample data
+│   │   ├── models/               # Data models
+│   │   ├── screens/              # UI screens
+│   │   │   ├── admin/            # Admin dashboard
+│   │   │   ├── auth/             # Login/Register
+│   │   │   ├── chat/             # Chat & messaging
+│   │   │   ├── course/           # Course details
+│   │   │   ├── exercises/        # Flashcards, Quiz, etc.
+│   │   │   ├── schedule/         # Learning schedule
+│   │   │   └── settings/         # App settings
+│   │   └── services/             # API services
+│   ├── android/                  # Android config
+│   ├── web/                      # Flutter web assets
+│   └── pubspec.yaml
 │
 ├── UI_UX Learning App/           # UI/UX web prototype (Vite)
+│   └── README.md
+│
 ├── SPEC_ALIGNMENT.md             # Đối chiếu đặc tả và hiện trạng
-└── Đặc tả hệ thống demo1.docx    # Tài liệu đặc tả
+├── Đặc tả hệ thống demo1.docx    # Tài liệu đặc tả
+└── README.md
 ```
+
+Ghi chú: Các thư mục sinh tự động như `node_modules/`, `build/`, `.iml` không liệt kê trong cây trên.
 
 ---
 
@@ -65,10 +70,9 @@ language_learning_app/
 
 ```powershell
 # Mở MySQL Workbench hoặc MySQL CLI
-# Tạo database
 CREATE DATABASE language_learning_db;
 
-# Chạy schema (nếu có)
+# Chạy schema
 # File: database/schema.sql
 ```
 
@@ -77,10 +81,7 @@ CREATE DATABASE language_learning_db;
 ### Bước 2: Chạy Backend Server
 
 ```powershell
-# Di chuyển vào thư mục backend
 cd backend
-
-# Cài đặt dependencies
 npm install
 
 # Cấu hình database trong file .env
@@ -90,7 +91,6 @@ npm install
 # DB_PASSWORD=your_password
 # DB_NAME=language_learning_db
 
-# Chạy server
 npm run dev
 ```
 
@@ -109,10 +109,10 @@ Sử dụng script `backend/scripts/seed_admin_teacher.js` để tạo tài kho�
 
 ### Bước 3: Tạo Android Emulator
 
-**Khuyến nghị:** Pixel 4a API 33 (nhẹ, phù hợp 16GB RAM)
+**Khuyến nghị:** Pixel 4a API 33
 
 ```powershell
-# Hoặc dùng Android Studio > Device Manager > Create Device
+# Android Studio > Device Manager > Create Device
 # Chọn: Pixel 4a > API 33 (Android 13)
 ```
 
@@ -121,13 +121,8 @@ Sử dụng script `backend/scripts/seed_admin_teacher.js` để tạo tài kho�
 ### Bước 4: Chạy Flutter App
 
 ```powershell
-# Di chuyển vào thư mục Flutter app
 cd language_learning_app
-
-# Cài dependencies
 flutter pub get
-
-# Khởi động emulator và chạy app
 flutter run
 ```
 
@@ -136,49 +131,162 @@ flutter run
 ### Bước 5 (Tuỳ chọn): Chạy UI/UX Web Prototype
 
 ```powershell
-# Di chuyển vào thư mục UI/UX
 cd "UI_UX Learning App"
-
-# Cài dependencies
 npm install
-
-# Chạy dev server
 npm run dev
 ```
 
 ---
 
-## 🔌 API (Tóm Tắt)
+## 📝 Environment Variables
+
+File: `backend/.env`
+
+```env
+PORT=3000
+NODE_ENV=development
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=your_password
+DB_NAME=language_learning_db
+JWT_SECRET=your_secret_key
+JWT_EXPIRES_IN=7d
+```
+
+---
+
+## 🔌 API (Chi Tiết)
 
 Base URL:
 - Android Emulator: `http://10.0.2.2:3000/api`
 - iOS Simulator / Web: `http://localhost:3000/api`
 
-- `auth`: register, login, profile
-- `courses`: list, detail, enroll
-- `lessons`: by course, detail, quiz
-- `progress`: summary, add xp, log activity
+### Auth (`/api/auth`)
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| POST | `/register` | Đăng ký (email, password, displayName, dateOfBirth, gender, primaryLanguage) |
+| POST | `/login` | Đăng nhập |
+| GET | `/profile` | Lấy thông tin profile (cần token) |
+| PUT | `/profile` | Cập nhật profile |
+| POST | `/reset-password-request` | Yêu cầu reset mật khẩu (gửi email) |
+| POST | `/reset-password` | Đặt lại mật khẩu bằng token |
 
-Chi tiết đầy đủ xem trong `backend/routes/`.
+### Courses (`/api/courses`)
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| GET | `/` | Danh sách khóa học (`?search=&sort=&page=&limit=20`) |
+| GET | `/:id` | Chi tiết khóa học |
+| POST | `/` | Tạo khóa học (Teacher) |
+| PUT | `/:id` | Cập nhật khóa học |
+| DELETE | `/:id` | Xóa khóa học |
+| POST | `/:id/enroll` | Đăng ký khóa học |
+| POST | `/:id/request-approval` | Yêu cầu duyệt khóa học |
+
+### Lessons (`/api/lessons`)
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| GET | `/course/:courseId` | Danh sách bài học theo khóa |
+| GET | `/:id` | Chi tiết bài học |
+| POST | `/` | Tạo bài học (Teacher) |
+| PUT | `/:id` | Cập nhật bài học |
+| DELETE | `/:id` | Xóa bài học |
+| GET | `/quiz/:courseId` | Lấy quiz questions |
+| GET | `/quiz-questions?courseId=` | Danh sách câu hỏi (Teacher) |
+| POST | `/quiz-questions` | Tạo câu hỏi |
+| PUT | `/quiz-questions/:id` | Cập nhật câu hỏi |
+| DELETE | `/quiz-questions/:id` | Xóa câu hỏi |
+| POST | `/quiz-start` | Bắt đầu quiz (time tracking) |
+| POST | `/quiz-submit` | Nộp quiz (lưu score, time) |
+
+### Admin (`/api/admin`) - Yêu cầu role Admin
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| GET | `/users` | Danh sách users |
+| POST | `/users` | Tạo user |
+| PUT | `/users/:id` | Cập nhật user (bao gồm `isLocked` khóa/mở khóa) |
+| DELETE | `/users/:id` | Xóa user |
+| GET | `/content/pending` | Nội dung chờ duyệt |
+| POST | `/content/approve` | Duyệt nội dung (course/lesson/question) |
+| GET | `/stats` | Thống kê hệ thống |
+
+### Progress (`/api/progress`)
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| GET | `/summary` | Tổng quan tiến độ |
+| POST | `/add-xp` | Cộng XP |
+| POST | `/log-activity` | Ghi log hoạt động |
 
 ---
 
 ## ✨ Tính Năng Chính
 
 ### 📱 Mobile App
-- 🔐 **Đăng nhập/Đăng ký** (Email, Google Sign In) + quên mật khẩu
+- 🔐 **Đăng nhập/Đăng ký** (Email, Google Sign In) + khôi phục mật khẩu qua email
 - 🏠 **Dashboard** với thống kê học tập và streak
-- 📚 **Khóa học** đa ngôn ngữ, chi tiết bài học
-- ✏️ **Bài tập:** Flashcards, Quiz, Điền từ, Nghe nói
-- 💬 **Chat** với giáo viên
+- 📚 **Khóa học** đa ngôn ngữ (tìm kiếm, sắp xếp, phân trang)
+- ✏️ **Bài tập:** Trắc nghiệm (MCQ), Điền từ (Fill blank), Dịch câu (Translation)
+- 👨‍🏫 **Teacher:** Quản lý khóa học, bài học, câu hỏi quiz
+- 👨‍💼 **Admin:** Quản lý users, duyệt nội dung, xem thống kê
 - 👤 **Profile** + cập nhật thông tin + thành tích
-- ⚙️ **Cài đặt:** Dark mode, thông báo, mục tiêu học
 
 ### 🖥 Backend
-- 🔑 **JWT Authentication** + reset password (dev)
+- 🔑 **JWT Authentication** + reset password qua token
 - 📊 **MySQL Database** + auto seed mẫu
 - 🔄 **RESTful API** cho học viên/giáo viên/admin
 - 🛡️ **Middleware** bảo mật & phân quyền
+
+---
+
+## 🎯 Quiz Format (Theo Đặc Tả)
+
+**Bắt buộc:**
+- ✅ Trắc nghiệm (Multiple Choice - MCQ)
+- ✅ Điền từ (Fill in the blank)
+- ✅ Dịch câu (Translation)
+
+**Mở rộng (ngoài đặc tả):**
+- Flashcards
+- Nghe nói (Listening/Speaking)
+
+**Anti-Cheat & Time Tracking:**
+- Ghi nhận thời gian bắt đầu/kết thúc quiz
+- Không cho phép nộp lại quiz đã hoàn thành
+- Lưu trữ câu trả lời để kiểm tra
+
+---
+
+## 🛡️ Security & Performance
+
+### Bảo mật
+- **Password hashing:** bcrypt với salt rounds 10
+- **JWT Authentication:** Token expires trong 7 ngày
+- **Input validation:** express-validator cho tất cả endpoints
+- **SQL Injection:** Sử dụng prepared statements
+- **Authorization:** Middleware phân quyền (student/teacher/admin)
+- **Account lockout:** Admin có thể khóa/mở tài khoản
+
+### Hiệu năng
+- **Pagination:** API courses hỗ trợ phân trang (limit mặc định 20)
+- **Database indexes:** Đã đánh index cho các fields thường query
+- **Connection pooling:** MySQL connection pool
+
+### Độ tin cậy
+- **Error handling:** Tất cả APIs có try-catch và error logging
+- **Data validation:** Kiểm tra dữ liệu đầu vào
+
+---
+
+## 📌 Ngoài Phạm Vi Đặc Tả (Tính Năng Mở Rộng)
+
+Các tính năng sau **không nằm trong đặc tả** nhưng đã được triển khai:
+
+- 💬 **Chat Teacher** - Nhắn tin với giáo viên
+- 📅 **Schedule** - Lịch học tập
+- 🌙 **Dark Mode** - Chế độ tối
+- 🔔 **Notifications** - Thông báo học tập
+- 📝 **Flashcards** - Học từ vựng
+- 🎧 **Listening** - Bài tập nghe
 
 ---
 
@@ -186,6 +294,8 @@ Chi tiết đầy đủ xem trong `backend/routes/`.
 
 - Danh sách chức năng chi tiết: `language_learning_app/DANH_SACH_CHUC_NANG.md`
 - Đối chiếu đặc tả: `SPEC_ALIGNMENT.md`
+- Backend notes: `backend/README.md`
+- UI/UX prototype: `UI_UX Learning App/README.md`
 
 ---
 
@@ -210,12 +320,15 @@ curl http://localhost:3000/api/health
 # Đăng ký
 curl -X POST http://localhost:3000/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"test@test.com","password":"123456","displayName":"Test"}'
+  -d '{"email":"test@test.com","password":"123456","displayName":"Test","dateOfBirth":"2000-01-01","gender":"male","primaryLanguage":"English"}'
 
 # Đăng nhập
 curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"test@test.com","password":"123456"}'
+
+# Admin stats (với token)
+curl -H "Authorization: Bearer <token>" http://localhost:3000/api/admin/stats
 ```
 
 ---
@@ -228,24 +341,6 @@ Khi Flutter app đang chạy:
 | `r` | Hot Reload |
 | `R` | Hot Restart |
 | `q` | Quit |
-
----
-
-## 📝 Environment Variables
-
-File: `backend/.env`
-
-```env
-PORT=3000
-NODE_ENV=development
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=your_password
-DB_NAME=language_learning_db
-JWT_SECRET=your_secret_key
-JWT_EXPIRES_IN=7d
-```
 
 ---
 
