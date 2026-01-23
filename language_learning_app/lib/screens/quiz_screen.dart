@@ -23,24 +23,65 @@ class _QuizScreenState extends State<QuizScreen> {
   int _score = 0;
   int? _selectedAnswer;
   bool _answered = false;
+  bool? _isFillBlankCorrect;
+  final TextEditingController _fillBlankController = TextEditingController();
   DateTime? _startTime;
 
   @override
   void initState() {
     super.initState();
-    _questions = SampleData.getQuizQuestionsByCourseOrLanguage(
-      courseId: widget.courseId,
-      language: widget.courseLanguage,
-    );
-    if (_questions.isEmpty && widget.courseId != null) {
-      _isLoadingQuestions = true;
-      _loadQuestionsFromCourse();
+    final role = context.read<AuthService>().currentUserRole ?? 'student';
+    final isInstructor = role == 'teacher' || role == 'admin';
+    if (!isInstructor) {
+      if (widget.courseId != null) {
+        _isLoadingQuestions = true;
+        _loadQuestionsFromCourse();
+      } else {
+        _questions = SampleData.getQuizQuestionsByCourseOrLanguage(
+          courseId: widget.courseId,
+          language: widget.courseLanguage,
+        );
+      }
     }
     _startTime = DateTime.now();
   }
 
   @override
+  void dispose() {
+    _fillBlankController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final role = context.watch<AuthService>().currentUserRole ?? 'student';
+    final isInstructor = role == 'teacher' || role == 'admin';
+    if (isInstructor) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.block, size: 56, color: Color(0xFFEF4444)),
+                const SizedBox(height: 16),
+                const Text(
+                  'Giảng viên không thực hiện bài kiểm tra.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => Navigator.maybePop(context),
+                  child: const Text('Quay lại'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     if (_isLoadingQuestions) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -149,10 +190,38 @@ class _QuizScreenState extends State<QuizScreen> {
                   children: [
                     _buildQuestionCard(question, _currentIndex + 1),
                     const SizedBox(height: 16),
-                    ...List.generate(
-                      question.options.length,
-                      (index) => _buildOptionButton(question, index),
-                    ),
+                    if (question.type == 'fill_blank') ...[
+                      TextField(
+                        controller: _fillBlankController,
+                        enabled: !_answered,
+                        decoration: const InputDecoration(
+                          hintText: 'Nhập đáp án',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed:
+                              _answered ? null : () => _submitFillBlank(question),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            backgroundColor: const Color(0xFF7C3AED),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: const Text('Xác nhận'),
+                        ),
+                      ),
+                    ] else ...[
+                      ...List.generate(
+                        question.options.length,
+                        (index) => _buildOptionButton(question, index),
+                      ),
+                    ],
                     if (_answered) ...[
                       const SizedBox(height: 8),
                       _buildFeedbackCard(question),
@@ -213,61 +282,65 @@ class _QuizScreenState extends State<QuizScreen> {
       child: InkWell(
         onTap: _answered ? null : () => _selectAnswer(index),
         borderRadius: BorderRadius.circular(18),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: bgColor ?? Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: borderColor ?? Colors.grey.shade300,
-              width: isSelected || (_answered && isCorrect) ? 2 : 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
+        child: AnimatedScale(
+          scale: isSelected ? 0.98 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: bgColor ?? Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: borderColor ?? Colors.grey.shade300,
+                width: isSelected || (_answered && isCorrect) ? 2 : 1,
               ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color:
-                      isSelected || (_answered && isCorrect)
-                          ? (borderColor ?? const Color(0xFF7C3AED))
-                          : Colors.grey.shade200,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
                 ),
-                child: Center(
-                  child: Text(
-                    String.fromCharCode(65 + index),
-                    style: TextStyle(
-                      color:
-                          isSelected || (_answered && isCorrect)
-                              ? Colors.white
-                              : Colors.grey.shade600,
-                      fontWeight: FontWeight.bold,
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color:
+                        isSelected || (_answered && isCorrect)
+                            ? (borderColor ?? const Color(0xFF7C3AED))
+                            : Colors.grey.shade200,
+                  ),
+                  child: Center(
+                    child: Text(
+                      String.fromCharCode(65 + index),
+                      style: TextStyle(
+                        color:
+                            isSelected || (_answered && isCorrect)
+                                ? Colors.white
+                                : Colors.grey.shade600,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  question.options[index],
-                  style: const TextStyle(fontSize: 16),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    question.options[index],
+                    style: const TextStyle(fontSize: 16),
+                  ),
                 ),
-              ),
-              if (_answered && isCorrect)
-                const Icon(Icons.check_circle, color: Color(0xFF10B981)),
-              if (_answered && isSelected && !isCorrect)
-                const Icon(Icons.cancel, color: Color(0xFFEF4444)),
-            ],
+                if (_answered && isCorrect)
+                  const Icon(Icons.check_circle, color: Color(0xFF10B981)),
+                if (_answered && isSelected && !isCorrect)
+                  const Icon(Icons.cancel, color: Color(0xFFEF4444)),
+              ],
+            ),
           ),
         ),
       ),
@@ -385,7 +458,10 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   Widget _buildFeedbackCard(QuizQuestion question) {
-    final isCorrect = _selectedAnswer == question.correctIndex;
+    final isCorrect =
+        question.type == 'fill_blank'
+            ? (_isFillBlankCorrect ?? false)
+            : _selectedAnswer == question.correctIndex;
     final bgGradient = isCorrect
         ? const [Color(0xFFECFDF3), Color(0xFFD1FAE5)]
         : const [Color(0xFFFEE2E2), Color(0xFFFBCFE8)];
@@ -393,71 +469,80 @@ class _QuizScreenState extends State<QuizScreen> {
         isCorrect ? const Color(0xFF86EFAC) : const Color(0xFFFCA5A5);
     final title = isCorrect ? '🎉 Chính xác!' : '😞 Chưa đúng!';
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: bgGradient),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor, width: 2),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color:
-                  isCorrect ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-              shape: BoxShape.circle,
+    final correctAnswer = question.options.isNotEmpty
+        ? question.options[question.correctIndex.clamp(0, question.options.length - 1)]
+        : '';
+
+    return AnimatedScale(
+      scale: _answered ? 1.0 : 0.98,
+      duration: const Duration(milliseconds: 180),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: bgGradient),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: borderColor, width: 2),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: isCorrect
+                    ? const Color(0xFF10B981)
+                    : const Color(0xFFEF4444),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                isCorrect ? Icons.check : Icons.close,
+                color: Colors.white,
+                size: 24,
+              ),
             ),
-            child: Icon(
-              isCorrect ? Icons.check : Icons.close,
-              color: Colors.white,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: isCorrect
-                        ? const Color(0xFF065F46)
-                        : const Color(0xFF991B1B),
-                  ),
-                ),
-                if (question.explanation != null) ...[
-                  const SizedBox(height: 6),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    question.explanation!,
+                    title,
                     style: TextStyle(
+                      fontWeight: FontWeight.bold,
                       color: isCorrect
-                          ? const Color(0xFF047857)
-                          : const Color(0xFFB91C1C),
-                      fontSize: 12,
+                          ? const Color(0xFF065F46)
+                          : const Color(0xFF991B1B),
                     ),
                   ),
-                ],
-                if (!isCorrect) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    'Đáp án đúng: ${question.options[question.correctIndex]}',
-                    style: const TextStyle(
-                      color: Color(0xFF374151),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                  if (question.explanation != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      question.explanation!,
+                      style: TextStyle(
+                        color: isCorrect
+                            ? const Color(0xFF047857)
+                            : const Color(0xFFB91C1C),
+                        fontSize: 12,
+                      ),
                     ),
-                  ),
+                  ],
+                  if (!isCorrect && correctAnswer.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Đáp án đúng: $correctAnswer',
+                      style: const TextStyle(
+                        color: Color(0xFF374151),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -475,11 +560,29 @@ class _QuizScreenState extends State<QuizScreen> {
       _currentIndex++;
       _selectedAnswer = null;
       _answered = false;
+      _isFillBlankCorrect = null;
+      _fillBlankController.clear();
+    });
+  }
+
+  void _submitFillBlank(QuizQuestion question) {
+    final answer = _fillBlankController.text.trim().toLowerCase();
+    final correct =
+        question.options.isNotEmpty
+            ? question.options.first.trim().toLowerCase()
+            : '';
+    final isCorrect = answer.isNotEmpty && answer == correct;
+    setState(() {
+      _answered = true;
+      _isFillBlankCorrect = isCorrect;
+      if (isCorrect) _score += 10;
     });
   }
 
   Future<void> _saveQuizResult() async {
     final authService = context.read<AuthService>();
+    final role = authService.currentUserRole ?? 'student';
+    if (role == 'teacher' || role == 'admin') return;
     if (!authService.isLoggedIn) return;
 
     final timeSpent = DateTime.now().difference(_startTime!).inSeconds;
@@ -499,11 +602,26 @@ class _QuizScreenState extends State<QuizScreen> {
       });
       return;
     }
-    final course = await context.read<CourseService>().getCourseById(courseId);
+    final questions =
+        await context.read<CourseService>().getQuizQuestions(courseId);
     if (!mounted) return;
-    if (course?.language != null) {
-      _questions = SampleData.getQuizQuestionsByLanguage(course!.language);
+    if (questions.isNotEmpty) {
+      setState(() {
+        _questions = questions;
+        _isLoadingQuestions = false;
+      });
+      return;
     }
+
+    String? fallbackLanguage = widget.courseLanguage;
+    if (fallbackLanguage == null || fallbackLanguage.isEmpty) {
+      final course = await context.read<CourseService>().getCourseById(courseId);
+      fallbackLanguage = course?.language;
+    }
+    if (fallbackLanguage != null && fallbackLanguage.isNotEmpty) {
+      _questions = SampleData.getQuizQuestionsByLanguage(fallbackLanguage);
+    }
+    if (!mounted) return;
     setState(() {
       _isLoadingQuestions = false;
     });

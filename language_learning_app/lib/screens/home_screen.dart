@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
@@ -19,10 +21,16 @@ class _HomeScreenState extends State<HomeScreen> {
   final _searchController = TextEditingController();
   String _selectedSort = 'newest';
   Map<String, CourseProgress> _courseProgress = {};
+  StreamSubscription<void>? _progressSubscription;
 
   @override
   void initState() {
     super.initState();
+    _progressSubscription =
+        ProgressService.progressUpdates.listen((_) async {
+      await _loadUserProgress();
+      await _loadCourseProgress();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadCourses();
       _loadUserProgress();
@@ -32,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _progressSubscription?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -644,6 +653,28 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
+                  Positioned(
+                    bottom: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _formatLevel(course.level),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF7C3AED),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -653,33 +684,56 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      course.title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(Icons.bookmark, size: 14, color: Colors.grey),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${course.totalLessons} bài học',
-                          style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                        Expanded(
+                          child: Text(
+                            course.title,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          '• ${_formatLevel(course.level)}',
-                          style: const TextStyle(
-                            color: Color(0xFF7C3AED),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        _buildLevelChip(course.level),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      course.description,
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 12,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 6,
+                      children: [
+                        _buildMetaItem(
+                          icon: Icons.person_outline,
+                          label: course.teacherName ?? 'Giảng viên',
+                        ),
+                        _buildMetaItem(
+                          icon: Icons.menu_book,
+                          label: '${course.totalLessons} bài',
+                        ),
+                        _buildMetaItem(
+                          icon: Icons.star,
+                          label: course.rating.toStringAsFixed(1),
                         ),
                       ],
                     ),
+                    if (course.tags.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildTagChips(course.tags),
+                    ],
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -705,6 +759,26 @@ class _HomeScreenState extends State<HomeScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                        const SizedBox(width: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF7C3AED)
+                                .withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            'Tiếp tục',
+                            style: TextStyle(
+                              color: Color(0xFF7C3AED),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -712,6 +786,63 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMetaItem({required IconData icon, required String label}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: Colors.grey[500]),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(color: Colors.grey[600], fontSize: 11),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTagChips(List<String> tags) {
+    final visibleTags = tags.take(2).toList();
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: visibleTags.map((tag) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEEF2FF),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            tag,
+            style: const TextStyle(
+              fontSize: 10,
+              color: Color(0xFF4F46E5),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildLevelChip(String? level) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3E8FF),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        _formatLevel(level),
+        style: const TextStyle(
+          fontSize: 10,
+          color: Color(0xFF7C3AED),
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

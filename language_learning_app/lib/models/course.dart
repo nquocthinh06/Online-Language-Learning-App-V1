@@ -11,6 +11,8 @@ class Course {
   final int enrolledCount;
   final double rating;
   final bool isPublished;
+  final String? approvalStatus; // pending, approved, rejected
+  final DateTime? approvalRequestedAt;
   final DateTime createdAt;
   final DateTime? updatedAt;
   final List<String> tags;
@@ -28,6 +30,8 @@ class Course {
     this.enrolledCount = 0,
     this.rating = 0.0,
     this.isPublished = true,
+    this.approvalStatus,
+    this.approvalRequestedAt,
     required this.createdAt,
     this.updatedAt,
     this.tags = const [],
@@ -50,6 +54,13 @@ class Course {
       updatedAt = json['updatedAt'].toDate();
     }
 
+    DateTime? approvalRequestedAt;
+    if (json['approvalRequestedAt'] is String) {
+      approvalRequestedAt = DateTime.tryParse(json['approvalRequestedAt']);
+    } else if (json['approvalRequestedAt'] != null) {
+      approvalRequestedAt = json['approvalRequestedAt'].toDate();
+    }
+
     return Course(
       id: json['id'] ?? '',
       title: json['title'] ?? '',
@@ -63,6 +74,8 @@ class Course {
       enrolledCount: json['enrolledCount'] ?? 0,
       rating: (json['rating'] ?? 0.0).toDouble(),
       isPublished: json['isPublished'] ?? true,
+      approvalStatus: json['approvalStatus'],
+      approvalRequestedAt: approvalRequestedAt,
       createdAt: createdAt,
       updatedAt: updatedAt,
       tags: List<String>.from(json['tags'] ?? []),
@@ -83,6 +96,8 @@ class Course {
       'enrolledCount': enrolledCount,
       'rating': rating,
       'isPublished': isPublished,
+      'approvalStatus': approvalStatus,
+      'approvalRequestedAt': approvalRequestedAt?.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
       'tags': tags,
@@ -269,6 +284,7 @@ class QuizQuestion {
   final String? explanation;
   final String? audioUrl;
   final String type;
+  final bool isPublished;
 
   QuizQuestion({
     required this.id,
@@ -280,6 +296,7 @@ class QuizQuestion {
     this.explanation,
     this.audioUrl,
     this.type = 'multiple_choice',
+    this.isPublished = true,
   });
 
   factory QuizQuestion.fromJson(Map<String, dynamic> json) {
@@ -293,6 +310,7 @@ class QuizQuestion {
       explanation: json['explanation'],
       audioUrl: json['audioUrl'],
       type: json['type'] ?? 'multiple_choice',
+      isPublished: json['isPublished'] ?? true,
     );
   }
 
@@ -307,56 +325,7 @@ class QuizQuestion {
       'explanation': explanation,
       'audioUrl': audioUrl,
       'type': type,
-    };
-  }
-}
-
-class ChatMessage {
-  final String id;
-  final String senderId;
-  final String receiverId;
-  final String content;
-  final String type; // text, audio, image
-  final String? mediaUrl;
-  final DateTime createdAt;
-  final bool isRead;
-
-  ChatMessage({
-    required this.id,
-    required this.senderId,
-    required this.receiverId,
-    required this.content,
-    this.type = 'text',
-    this.mediaUrl,
-    required this.createdAt,
-    this.isRead = false,
-  });
-
-  factory ChatMessage.fromJson(Map<String, dynamic> json) {
-    return ChatMessage(
-      id: json['id'] ?? '',
-      senderId: json['senderId'] ?? '',
-      receiverId: json['receiverId'] ?? '',
-      content: json['content'] ?? '',
-      type: json['type'] ?? 'text',
-      mediaUrl: json['mediaUrl'],
-      createdAt: DateTime.parse(
-        json['createdAt'] ?? DateTime.now().toIso8601String(),
-      ),
-      isRead: json['isRead'] ?? false,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'senderId': senderId,
-      'receiverId': receiverId,
-      'content': content,
-      'type': type,
-      'mediaUrl': mediaUrl,
-      'createdAt': createdAt.toIso8601String(),
-      'isRead': isRead,
+      'isPublished': isPublished,
     };
   }
 }

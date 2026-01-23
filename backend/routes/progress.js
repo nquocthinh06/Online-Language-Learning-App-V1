@@ -137,6 +137,15 @@ router.post('/activity', authenticateToken, async (req, res) => {
             wordsLearned = 0
         } = req.body;
 
+        const allowedActivityTypes = new Set(['lesson', 'quiz', 'exercise', 'flashcard', 'app']);
+        const normalizedActivityType = activityType || 'lesson';
+        if (!allowedActivityTypes.has(normalizedActivityType)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid activity type'
+            });
+        }
+
         if (!courseId) courseId = null;
         if (!lessonId) lessonId = null;
 
@@ -145,16 +154,35 @@ router.post('/activity', authenticateToken, async (req, res) => {
             `INSERT INTO learning_activities 
        (user_id, activity_type, course_id, lesson_id, score, time_spent_seconds, words_learned)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [req.user.id, activityType, courseId, lessonId, score, timeSpentSeconds, wordsLearned]
+            [req.user.id, normalizedActivityType, courseId, lessonId, score, timeSpentSeconds, wordsLearned]
+        );
+
+        // Update streak based on learning activity
+        await pool.query(
+            `UPDATE user_progress
+       SET last_active_date = CURDATE(),
+           current_streak = CASE
+             WHEN last_active_date = CURDATE() THEN current_streak
+             WHEN last_active_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY) THEN current_streak + 1
+             ELSE 1
+           END,
+           longest_streak = GREATEST(longest_streak,
+             CASE
+               WHEN last_active_date = CURDATE() THEN current_streak
+               WHEN last_active_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY) THEN current_streak + 1
+               ELSE 1
+             END)
+       WHERE user_id = ?`,
+            [req.user.id]
         );
 
         // Update user progress
         const updates = [];
         const params = [];
 
-        if (activityType === 'lesson') {
+        if (normalizedActivityType === 'lesson') {
             updates.push('lessons_completed = lessons_completed + 1');
-        } else if (activityType === 'quiz') {
+        } else if (normalizedActivityType === 'quiz') {
             updates.push('quizzes_taken = quizzes_taken + 1');
         }
 
@@ -183,7 +211,7 @@ router.post('/activity', authenticateToken, async (req, res) => {
         }
 
         // Update course progress if applicable
-        if (courseId && activityType === 'lesson') {
+        if (courseId && normalizedActivityType === 'lesson') {
             await pool.query(
                 `UPDATE user_course_progress 
          SET completed_lessons = completed_lessons + 1,

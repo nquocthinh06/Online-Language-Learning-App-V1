@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
 import '../services/api_service.dart';
+import '../services/progress_service.dart';
 import '../models/user_model.dart';
 import 'auth/login_screen.dart';
 import 'admin/admin_dashboard.dart';
+import 'admin/course_management_screen.dart';
 import 'settings/settings_screen.dart';
 import 'profile/edit_profile_screen.dart';
 
@@ -18,11 +22,21 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   UserModel? _userProfile;
   UserProgress? _userProgress;
+  StreamSubscription<void>? _progressSubscription;
 
   @override
   void initState() {
     super.initState();
     _loadUserData();
+    _loadUserProgress();
+    _progressSubscription =
+        ProgressService.progressUpdates.listen((_) => _loadUserProgress());
+  }
+
+  @override
+  void dispose() {
+    _progressSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadUserData() async {
@@ -33,9 +47,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final profile = UserModel.fromJson(response.data);
         setState(() {
           _userProfile = profile;
-          _userProgress = profile.progress;
         });
       }
+    }
+  }
+
+  Future<void> _loadUserProgress() async {
+    final authService = context.read<AuthService>();
+    if (!authService.isLoggedIn) return;
+    final progress = await ProgressService.getUserProgress();
+    if (mounted) {
+      setState(() {
+        _userProgress = progress;
+      });
     }
   }
 
@@ -45,7 +69,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final userName = authService.currentUserName;
     final userEmail = authService.currentUserEmail;
     final profile = _userProfile;
+    final role = profile?.role ?? authService.currentUserRole ?? 'student';
     final progress = _userProgress;
+    final isTeacher = role == 'teacher';
     final displayName = userName ?? profile?.displayName ?? 'Người học';
 
     return Scaffold(
@@ -213,73 +239,95 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         ],
                                       ),
                                       const SizedBox(height: 4),
-                                      Text(
-                                        profile?.role == 'teacher'
-                                            ? 'Giáo viên tích cực'
-                                            : 'Học viên tích cực',
-                                        style: TextStyle(
-                                          color: Colors.grey[600],
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
                                       Row(
                                         children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 8, vertical: 4),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFFDE68A),
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                            ),
-                                            child: const Row(
-                                              children: [
-                                                Icon(Icons.star,
-                                                    size: 12,
-                                                    color: Color(0xFFB45309)),
-                                                SizedBox(width: 4),
-                                                Text(
-                                                  'Cấp 5',
-                                                  style: TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Color(0xFFB45309),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
+                                          _buildRoleBadge(role),
                                           const SizedBox(width: 8),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 8, vertical: 4),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFFED7AA),
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons.local_fire_department,
-                                                  size: 12,
-                                                  color: Color(0xFFEA580C),
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  '${progress?.currentStreak ?? 0} ngày',
-                                                  style: const TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Color(0xFFEA580C),
-                                                  ),
-                                                ),
-                                              ],
+                                          Text(
+                                            role == 'admin'
+                                                ? 'Quản trị viên'
+                                                : role == 'teacher'
+                                                    ? 'Giáo viên'
+                                                    : 'Học viên',
+                                            style: TextStyle(
+                                              color: Colors.grey[600],
+                                              fontSize: 12,
                                             ),
                                           ),
                                         ],
                                       ),
+                                      if (!isTeacher) ...[
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 4,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    const Color(0xFFFDE68A),
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                              ),
+                                              child: const Row(
+                                                children: [
+                                                  Icon(
+                                                    Icons.star,
+                                                    size: 12,
+                                                    color: Color(0xFFB45309),
+                                                  ),
+                                                  SizedBox(width: 4),
+                                                  Text(
+                                                    'Cấp 5',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: Color(0xFFB45309),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 4,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    const Color(0xFFFED7AA),
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(
+                                                    Icons.local_fire_department,
+                                                    size: 12,
+                                                    color: Color(0xFFEA580C),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    '${progress?.currentStreak ?? 0} ngày',
+                                                    style: const TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: Color(0xFFEA580C),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),
@@ -306,220 +354,168 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildMetricCard(
-                              icon: Icons.timer,
-                              value: '${progress?.totalTimeMinutes ?? 0}',
-                              label: 'Ngày học',
-                              colors: const [
-                                Color(0xFF8B5CF6),
-                                Color(0xFF7C3AED)
-                              ],
+                      if (!isTeacher) ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildMetricCard(
+                                icon: Icons.timer,
+                                value: '${progress?.totalTimeMinutes ?? 0}',
+                                label: 'Ngày học',
+                                colors: const [
+                                  Color(0xFF8B5CF6),
+                                  Color(0xFF7C3AED)
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildMetricCard(
-                              icon: Icons.emoji_events,
-                              value: '${progress?.totalXp ?? 0}',
-                              label: 'Điểm',
-                              colors: const [
-                                Color(0xFF60A5FA),
-                                Color(0xFF3B82F6)
-                              ],
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildMetricCard(
+                                icon: Icons.emoji_events,
+                                value: '${progress?.totalXp ?? 0}',
+                                label: 'Điểm',
+                                colors: const [
+                                  Color(0xFF60A5FA),
+                                  Color(0xFF3B82F6)
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildMetricCard(
-                              icon: Icons.track_changes,
-                              value:
-                                  '${progress?.averageScore.toStringAsFixed(0) ?? 0}%',
-                              label: 'Trung bình',
-                              colors: const [
-                                Color(0xFFF472B6),
-                                Color(0xFFEC4899)
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 12,
-                              offset: const Offset(0, 6),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildMetricCard(
+                                icon: Icons.track_changes,
+                                value:
+                                    '${progress?.averageScore.toStringAsFixed(0) ?? 0}%',
+                                label: 'Trung bình',
+                                colors: const [
+                                  Color(0xFFF472B6),
+                                  Color(0xFFEC4899)
+                                ],
+                              ),
                             ),
                           ],
                         ),
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.emoji_events,
-                                  color: Color(0xFF7C3AED),
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                const Expanded(
-                                  child: Text(
-                                    'Thành tích',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.05),
+                                blurRadius: 12,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.emoji_events,
+                                    color: Color(0xFF7C3AED),
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Expanded(
+                                    child: Text(
+                                      'Thành tích',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                Text(
-                                  '3/4',
-                                  style: TextStyle(
-                                    color: Colors.grey[600],
-                                    fontWeight: FontWeight.w600,
+                                  Text(
+                                    '3/4',
+                                    style: TextStyle(
+                                      color: Colors.grey[600],
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            GridView.count(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              crossAxisCount: 4,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                              children: [
-                                _buildAchievement(
-                                  Icons.local_fire_department,
-                                  '7 ngày',
-                                  true,
-                                  const [Color(0xFFFB923C), Color(0xFFEF4444)],
-                                ),
-                                _buildAchievement(
-                                  Icons.book,
-                                  '100 bài',
-                                  true,
-                                  const [Color(0xFF60A5FA), Color(0xFF22D3EE)],
-                                ),
-                                _buildAchievement(
-                                  Icons.star,
-                                  'Điểm cao',
-                                  true,
-                                  const [Color(0xFFFDE047), Color(0xFFF97316)],
-                                ),
-                                _buildAchievement(
-                                  Icons.emoji_events,
-                                  'Hoàn thành',
-                                  false,
-                                  const [Color(0xFF8B5CF6), Color(0xFFEC4899)],
-                                ),
-                              ],
-                            ),
-                          ],
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              GridView.count(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                crossAxisCount: 4,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                                childAspectRatio: 0.9,
+                                children: [
+                                  _buildAchievement(
+                                    Icons.local_fire_department,
+                                    '7 ngày',
+                                    true,
+                                    const [
+                                      Color(0xFFFB923C),
+                                      Color(0xFFEF4444)
+                                    ],
+                                  ),
+                                  _buildAchievement(
+                                    Icons.book,
+                                    '100 bài',
+                                    true,
+                                    const [
+                                      Color(0xFF60A5FA),
+                                      Color(0xFF22D3EE)
+                                    ],
+                                  ),
+                                  _buildAchievement(
+                                    Icons.star,
+                                    'Điểm cao',
+                                    true,
+                                    const [
+                                      Color(0xFFFDE047),
+                                      Color(0xFFF97316)
+                                    ],
+                                  ),
+                                  _buildAchievement(
+                                    Icons.emoji_events,
+                                    'Hoàn thành',
+                                    false,
+                                    const [
+                                      Color(0xFF8B5CF6),
+                                      Color(0xFFEC4899)
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      _buildSectionCard(
-                        title: 'Cài đặt',
-                        icon: Icons.settings,
-                        child: Column(
-                          children: [
-                            _buildSettingsItem(
-                              icon: Icons.person,
-                              label: 'Thông tin tài khoản',
-                              color: const Color(0xFFEDE9FE),
-                              iconColor: const Color(0xFF7C3AED),
-                              onTap: profile == null
-                                  ? () {}
-                                  : () async {
-                                      final updated =
-                                          await Navigator.push<bool>(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              EditProfileScreen(profile: profile),
-                                        ),
-                                      );
-                                      if (updated == true) {
-                                        await _loadUserData();
-                                      }
-                                    },
-                            ),
-                            _buildSettingsItem(
-                              icon: Icons.notifications,
-                              label: 'Thông báo',
-                              color: const Color(0xFFDBEAFE),
-                              iconColor: const Color(0xFF2563EB),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const SettingsScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-                            _buildSettingsItem(
-                              icon: Icons.lock,
-                              label: 'Bảo mật',
-                              color: const Color(0xFFDCFCE7),
-                              iconColor: const Color(0xFF16A34A),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const SettingsScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-                            _buildSettingsItem(
-                              icon: Icons.settings,
-                              label: 'Cài đặt',
-                              color: const Color(0xFFFFEDD5),
-                              iconColor: const Color(0xFFF97316),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const SettingsScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-                            _buildSettingsItem(
-                              icon: Icons.help_outline,
-                              label: 'Trợ giúp',
-                              color: const Color(0xFFFCE7F3),
-                              iconColor: const Color(0xFFDB2777),
-                              onTap: () {},
-                            ),
-                          ],
-                        ),
-                      ),
+                        const SizedBox(height: 16),
+                      ],
                       if (profile?.role == 'admin' ||
                           profile?.role == 'teacher') ...[
                         const SizedBox(height: 16),
                         _buildSectionCard(
-                          title: 'Quản trị',
+                          title: profile?.role == 'teacher'
+                              ? 'Giảng viên'
+                              : 'Quản trị',
                           icon: Icons.admin_panel_settings_outlined,
                           child: _buildMenuItem(
                             context,
-                            Icons.admin_panel_settings,
-                            'Bảng điều khiển',
-                            'Quản lý khóa học và học viên',
+                            profile?.role == 'teacher'
+                                ? Icons.book
+                                : Icons.admin_panel_settings,
+                            profile?.role == 'teacher'
+                                ? 'Quản lý khóa học'
+                                : 'Bảng điều khiển',
+                            profile?.role == 'teacher'
+                                ? 'Xem và quản lý khóa học của bạn'
+                                : 'Quản lý khóa học và học viên',
                             () {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => const AdminDashboard(),
+                                  builder:
+                                      (_) => profile?.role == 'teacher'
+                                          ? const CourseManagementScreen()
+                                          : const AdminDashboard(),
                                 ),
                               );
                             },
@@ -668,6 +664,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRoleBadge(String role) {
+    String label = 'Học viên';
+    Color color = const Color(0xFF60A5FA);
+    if (role == 'teacher') {
+      label = 'Giáo viên';
+      color = const Color(0xFF10B981);
+    } else if (role == 'admin') {
+      label = 'Quản trị';
+      color = const Color(0xFFF59E0B);
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
       ),
     );
   }

@@ -291,7 +291,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             const SizedBox(height: 12),
                             DropdownButtonFormField<String>(
-                              value: _selectedGender,
+                              initialValue: _selectedGender,
                               decoration: _inputDecoration(
                                 hintText: 'Giới tính',
                                 icon: Icons.wc_outlined,
@@ -318,7 +318,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             const SizedBox(height: 12),
                             DropdownButtonFormField<String>(
-                              value: _selectedLanguage,
+                              initialValue: _selectedLanguage,
                               decoration: _inputDecoration(
                                 hintText: 'Ngôn ngữ học chính',
                                 icon: Icons.language_outlined,

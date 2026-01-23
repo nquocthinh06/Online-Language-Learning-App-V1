@@ -152,25 +152,6 @@ router.post('/login', [
             role: user.role
         });
 
-        // Update streak
-        await pool.query(
-            `UPDATE user_progress 
-       SET last_active_date = CURDATE(),
-           current_streak = CASE 
-             WHEN last_active_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY) THEN current_streak + 1
-             WHEN last_active_date = CURDATE() THEN current_streak
-             ELSE 1
-           END,
-           longest_streak = GREATEST(longest_streak, 
-             CASE 
-               WHEN last_active_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY) THEN current_streak + 1
-               WHEN last_active_date = CURDATE() THEN current_streak
-               ELSE 1
-             END)
-       WHERE user_id = ?`,
-            [user.id]
-        );
-
         res.json({
             success: true,
             message: 'Login successful',

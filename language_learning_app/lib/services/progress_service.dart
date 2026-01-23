@@ -1,7 +1,14 @@
+import 'dart:async';
+
 import '../models/user_model.dart';
 import 'api_service.dart';
 
 class ProgressService {
+  static final StreamController<void> _progressUpdates =
+      StreamController<void>.broadcast();
+
+  static Stream<void> get progressUpdates => _progressUpdates.stream;
+
   static Future<UserProgress?> getUserProgress() async {
     try {
       final response = await ApiService.get('/progress');
@@ -58,7 +65,11 @@ class ProgressService {
         if (timeSpentSeconds > 0) 'timeSpentSeconds': timeSpentSeconds,
         if (wordsLearned > 0) 'wordsLearned': wordsLearned,
       });
-      return response.success;
+      if (response.success) {
+        _progressUpdates.add(null);
+        return true;
+      }
+      return false;
     } catch (_) {
       return false;
     }

@@ -2,18 +2,26 @@
 Tài liệu này đối chiếu `Đặc tả hệ thống demo1.docx` với hiện trạng dự án để đảm bảo bám sát yêu cầu.
 
 ## Trạng thái bám sát theo đặc tả
-- **Xem & chọn khóa học**: Có danh sách khóa học, chi tiết khóa học, chọn bài học; đã thêm tìm kiếm + sắp xếp theo phổ biến/mới nhất/mức độ/đánh giá/nhiều bài học.
-- **Thực hiện bài học/Quiz**: Có Lesson + Quiz UI, phản hồi đúng/sai, giải thích; **thiếu** đa dạng loại câu hỏi (điền từ, dịch câu) theo đặc tả ở mức Quiz tổng hợp.
-- **Hiển thị kết quả**: Có màn hình kết quả quiz; **thiếu** lưu kết quả/tiến độ hoàn toàn bằng API (vẫn có mock ở một số màn).
-- **Đăng ký/Đăng nhập**: Đã có, bổ sung trường hồ sơ theo đặc tả (ngày sinh, giới tính, ngôn ngữ học chính).
-- **Cập nhật tài khoản**: Đã có UI + API cập nhật hồ sơ.
-- **Khôi phục mật khẩu qua email**: Đã bổ sung endpoint + UI yêu cầu reset, có confirm bằng token ở môi trường dev.
-- **Theo dõi tiến độ học tập**: Đã dùng API progress ở Home/Profile và log activity sau bài học/quiz.
-- **Teacher quản lý nội dung**: Đã có quản lý khóa học, bài học, và câu hỏi quiz (API + UI).
-- **Admin quản trị hệ thống**: Đã có API + UI quản lý người dùng và duyệt nội dung (khóa học/bài học/câu hỏi).
 
-## Các điểm chưa khớp quan trọng cần ưu tiên
-1. **Teacher/Admin features**: Hoàn thiện thêm nếu cần (ví dụ: phân quyền chi tiết).
+### Các tính năng bắt buộc (đã hoàn thành)
+- **Xem & chọn khóa học**: ✅ Có danh sách, chi tiết, tìm kiếm, sắp xếp, phân trang (page/limit params)
+- **Thực hiện bài học/Quiz**: ✅ Có Lesson + Quiz UI, MCQ/Fill blank/Translation
+- **Hiển thị kết quả**: ✅ Có màn hình kết quả, lưu score và time vào quiz_attempts
+- **Đăng ký/Đăng nhập**: ✅ Đầy đủ với các trường hồ sơ (ngày sinh, giới tính, ngôn ngữ)
+- **Cập nhật tài khoản**: ✅ Có UI + API cập nhật hồ sơ
+- **Khôi phục mật khẩu qua email**: ✅ Có reset-password-request + reset-password endpoint với token
+- **Theo dõi tiến độ học tập**: ✅ Có API progress + log activity
+- **Teacher quản lý nội dung**: ✅ Quản lý khóa học, bài học, câu hỏi quiz (CRUD đầy đủ)
+- **Admin quản trị hệ thống**: ✅ Quản lý users (CRUD + lock/unlock), duyệt nội dung, thống kê hệ thống
+
+### Quiz Time Tracking + Anti-Cheat
+- **Ghi nhận thời gian**: ✅ Có quiz_attempts table với started_at, ended_at, time_spent_seconds
+- **Chống cheat**: ✅ Backend không cho phép nộp lại quiz đã hoàn thành
+
+### Security & Performance
+- **Password hashing**: ✅ bcrypt với salt rounds 10
+- **SQL Injection**: ✅ Prepared statements
+- **Pagination**: ✅ Courses API hỗ trợ page/limit
 
 ## Ghi chú
-- Các tính năng mở rộng (chat, lịch học, settings nâng cao) không nằm trong đặc tả nhưng vẫn có thể giữ nếu không ảnh hưởng phạm vi.
+Các tính năng mở rộng (chat, lịch học, settings nâng cao, flashcards, listening) không nằm trong đặc tả nhưng đã được triển khai và ghi chú rõ trong README.

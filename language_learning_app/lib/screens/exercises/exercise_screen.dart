@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/sample_data.dart';
+import '../../services/auth_service.dart';
 import '../../services/course_service.dart';
 import '../quiz_screen.dart';
 import 'flashcard_screen.dart';
@@ -19,6 +20,35 @@ class ExerciseScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final role = context.watch<AuthService>().currentUserRole ?? 'student';
+    final isInstructor = role == 'teacher' || role == 'admin';
+    if (isInstructor) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.block, size: 56, color: Color(0xFFEF4444)),
+                const SizedBox(height: 16),
+                const Text(
+                  'Giảng viên không thực hiện bài tập.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Quay lại'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final exercises = SampleData.getExercises()
         .where((e) => e.lessonId == lessonId)
         .toList();

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../services/auth_service.dart';
 import '../../services/course_service.dart';
 import '../../models/course.dart';
 import 'lesson_management_screen.dart';
@@ -24,6 +25,8 @@ class _CourseManagementScreenState extends State<CourseManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final courseService = context.watch<CourseService>();
+    final role = context.watch<AuthService>().currentUserRole ?? 'student';
+    final isTeacher = role == 'teacher';
 
     return Scaffold(
       appBar: AppBar(
@@ -37,18 +40,47 @@ class _CourseManagementScreenState extends State<CourseManagementScreen> {
       ),
       body: courseService.isLoading
           ? const Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: courseService.courses.length,
-              itemBuilder: (context, index) {
-                final course = courseService.courses[index];
-                return _buildCourseItem(context, course);
-              },
+          : RefreshIndicator(
+              onRefresh: () => courseService.loadCourses(
+                includeUnpublished: true,
+              ),
+              child:
+                  courseService.courses.isEmpty
+                      ? ListView(
+                        padding: const EdgeInsets.all(24),
+                        children: [
+                          Icon(
+                            Icons.menu_book_outlined,
+                            color: Colors.grey[400],
+                            size: 48,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            isTeacher
+                                ? 'Bạn chưa tạo khóa học nào.'
+                                : 'Chưa có khóa học.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Colors.grey[600]),
+                          ),
+                        ],
+                      )
+                      : ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: courseService.courses.length,
+                        itemBuilder: (context, index) {
+                          final course = courseService.courses[index];
+                          return _buildCourseItem(context, course, isTeacher);
+                        },
+                      ),
             ),
     );
   }
 
-  Widget _buildCourseItem(BuildContext context, Course course) {
+  Widget _buildCourseItem(
+    BuildContext context,
+    Course course,
+    bool isTeacher,
+  ) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
@@ -71,6 +103,8 @@ class _CourseManagementScreenState extends State<CourseManagementScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('${course.language} • ${course.level}'),
+            const SizedBox(height: 4),
+            _buildStatusTag(course),
             Row(
               children: [
                 Icon(Icons.people, size: 14, color: Colors.grey[500]),
@@ -91,48 +125,71 @@ class _CourseManagementScreenState extends State<CourseManagementScreen> {
           ],
         ),
         trailing: PopupMenuButton(
-          itemBuilder: (context) => [
-            const PopupMenuItem(
-              value: 'edit',
-              child: Row(
-                children: [
-                  Icon(Icons.edit),
-                  SizedBox(width: 8),
-                  Text('Chỉnh sửa'),
-                ],
+          itemBuilder: (context) {
+            final items = <PopupMenuItem<String>>[
+              const PopupMenuItem(
+                value: 'edit',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit),
+                    SizedBox(width: 8),
+                    Text('Chỉnh sửa'),
+                  ],
+                ),
               ),
-            ),
-            const PopupMenuItem(
-              value: 'lessons',
-              child: Row(
-                children: [
-                  Icon(Icons.list),
-                  SizedBox(width: 8),
-                  Text('Quản lý bài học'),
-                ],
+              const PopupMenuItem(
+                value: 'lessons',
+                child: Row(
+                  children: [
+                    Icon(Icons.list),
+                    SizedBox(width: 8),
+                    Text('Quản lý bài học'),
+                  ],
+                ),
               ),
-            ),
-            const PopupMenuItem(
-              value: 'quiz',
-              child: Row(
-                children: [
-                  Icon(Icons.quiz),
-                  SizedBox(width: 8),
-                  Text('Quản lý câu hỏi'),
-                ],
+              const PopupMenuItem(
+                value: 'quiz',
+                child: Row(
+                  children: [
+                    Icon(Icons.quiz),
+                    SizedBox(width: 8),
+                    Text('Quản lý câu hỏi'),
+                  ],
+                ),
               ),
-            ),
-            const PopupMenuItem(
-              value: 'delete',
-              child: Row(
-                children: [
-                  Icon(Icons.delete, color: Colors.red),
-                  SizedBox(width: 8),
-                  Text('Xóa', style: TextStyle(color: Colors.red)),
-                ],
+            ];
+
+            if (isTeacher &&
+                !course.isPublished &&
+                course.approvalStatus != 'pending') {
+              items.add(
+                const PopupMenuItem(
+                  value: 'request_approval',
+                  child: Row(
+                    children: [
+                      Icon(Icons.send),
+                      SizedBox(width: 8),
+                      Text('Gửi duyệt'),
+                    ],
+                  ),
+                ),
+              );
+            }
+
+            items.add(
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete, color: Colors.red),
+                    SizedBox(width: 8),
+                    Text('Xóa', style: TextStyle(color: Colors.red)),
+                  ],
+                ),
               ),
-            ),
-          ],
+            );
+            return items;
+          },
           onSelected: (value) {
             switch (value) {
               case 'edit':
@@ -155,6 +212,9 @@ class _CourseManagementScreenState extends State<CourseManagementScreen> {
                   ),
                 );
                 break;
+              case 'request_approval':
+                _showRequestApprovalDialog(context, course);
+                break;
               case 'delete':
                 _showDeleteConfirmation(context, course);
                 break;
@@ -163,6 +223,77 @@ class _CourseManagementScreenState extends State<CourseManagementScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildStatusTag(Course course) {
+    String label = 'Bản nháp';
+    Color color = Colors.grey;
+    if (course.isPublished) {
+      label = 'Đã xuất bản';
+      color = Colors.green;
+    } else if (course.approvalStatus == 'pending') {
+      label = 'Chờ duyệt';
+      color = Colors.orange;
+    } else if (course.approvalStatus == 'rejected') {
+      label = 'Bị từ chối';
+      color = Colors.red;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: color, fontSize: 12),
+      ),
+    );
+  }
+
+  Future<void> _showRequestApprovalDialog(
+    BuildContext context,
+    Course course,
+  ) async {
+    final noteController = TextEditingController();
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Gửi yêu cầu duyệt'),
+        content: TextField(
+          controller: noteController,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'Ghi chú cho quản trị (tuỳ chọn)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Gửi'),
+          ),
+        ],
+      ),
+    );
+
+    if (submitted == true) {
+      final success = await context.read<CourseService>().requestCourseApproval(
+            course.id,
+            note: noteController.text.trim(),
+            includeUnpublished: true,
+          );
+      if (context.mounted && !success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gửi yêu cầu duyệt thất bại.')),
+        );
+      }
+    }
   }
 
   void _showAddCourseDialog(BuildContext context) {
@@ -259,8 +390,9 @@ class _CourseManagementScreenState extends State<CourseManagementScreen> {
                 createdAt: DateTime.now(),
               );
 
-              final success =
-                  await context.read<CourseService>().createCourse(course);
+              final success = await context
+                  .read<CourseService>()
+                  .createCourse(course, includeUnpublished: true);
               if (context.mounted) {
                 if (success) {
                   Navigator.pop(context);
@@ -344,7 +476,7 @@ class _CourseManagementScreenState extends State<CourseManagementScreen> {
 
               final success = await context
                   .read<CourseService>()
-                  .updateCourse(updatedCourse);
+                  .updateCourse(updatedCourse, includeUnpublished: true);
               if (context.mounted) {
                 if (success) {
                   Navigator.pop(context);

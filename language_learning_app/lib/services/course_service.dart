@@ -240,6 +240,7 @@ class CourseService extends ChangeNotifier {
     String? explanation,
     String type = 'multiple_choice',
     String difficulty = 'medium',
+    bool? isPublished,
   }) async {
     try {
       final response = await ApiService.post('/lessons/quiz-questions', {
@@ -251,6 +252,7 @@ class CourseService extends ChangeNotifier {
         'explanation': explanation,
         'type': type,
         'difficulty': difficulty,
+        if (isPublished != null) 'isPublished': isPublished,
       });
       return response.success;
     } catch (e) {
@@ -299,11 +301,14 @@ class CourseService extends ChangeNotifier {
   }
 
   /// Create a new course (admin/teacher only)
-  Future<bool> createCourse(Course course) async {
+  Future<bool> createCourse(
+    Course course, {
+    bool includeUnpublished = false,
+  }) async {
     try {
       final response = await ApiService.post('/courses', course.toJson());
       if (response.success) {
-        await loadCourses(); // Refresh list
+        await loadCourses(includeUnpublished: includeUnpublished);
       }
       return response.success;
     } catch (e) {
@@ -312,14 +317,37 @@ class CourseService extends ChangeNotifier {
   }
 
   /// Update existing course
-  Future<bool> updateCourse(Course course) async {
+  Future<bool> updateCourse(
+    Course course, {
+    bool includeUnpublished = false,
+  }) async {
     try {
       final response = await ApiService.put(
         '/courses/${course.id}',
         course.toJson(),
       );
       if (response.success) {
-        await loadCourses(); // Refresh list
+        await loadCourses(includeUnpublished: includeUnpublished);
+      }
+      return response.success;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Request admin approval for a course (teacher/admin only)
+  Future<bool> requestCourseApproval(
+    String courseId, {
+    String? note,
+    bool includeUnpublished = false,
+  }) async {
+    try {
+      final response = await ApiService.post(
+        '/courses/$courseId/request-approval',
+        {if (note != null && note.isNotEmpty) 'note': note},
+      );
+      if (response.success) {
+        await loadCourses(includeUnpublished: includeUnpublished);
       }
       return response.success;
     } catch (e) {

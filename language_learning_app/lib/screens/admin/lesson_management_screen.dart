@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/course.dart';
+import '../../services/auth_service.dart';
 import '../../services/course_service.dart';
 
 class LessonManagementScreen extends StatefulWidget {
@@ -36,6 +37,8 @@ class _LessonManagementScreenState extends State<LessonManagementScreen> {
   }
 
   Future<void> _showLessonDialog({Lesson? lesson}) async {
+    final role = context.read<AuthService>().currentUserRole ?? 'student';
+    final isTeacher = role == 'teacher';
     final titleController = TextEditingController(text: lesson?.title ?? '');
     final descController = TextEditingController(
       text: lesson?.description ?? '',
@@ -74,7 +77,7 @@ class _LessonManagementScreenState extends State<LessonManagementScreen> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: type,
+                initialValue: type,
                 decoration: const InputDecoration(
                   labelText: 'Loại bài học',
                   border: OutlineInputBorder(),
@@ -143,7 +146,7 @@ class _LessonManagementScreenState extends State<LessonManagementScreen> {
                 orderIndex: order,
                 durationMinutes: duration,
                 contents: lesson?.contents ?? const [],
-                isPublished: lesson?.isPublished ?? true,
+                isPublished: lesson?.isPublished ?? !isTeacher,
               );
               final courseService = context.read<CourseService>();
               final success = lesson == null
@@ -228,7 +231,14 @@ class _LessonManagementScreenState extends State<LessonManagementScreen> {
                     margin: const EdgeInsets.only(bottom: 12),
                     child: ListTile(
                       title: Text(lesson.title),
-                      subtitle: Text('${lesson.type} • ${lesson.durationMinutes} phút'),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${lesson.type} • ${lesson.durationMinutes} phút'),
+                          const SizedBox(height: 4),
+                          _buildStatusTag(lesson.isPublished),
+                        ],
+                      ),
                       trailing: PopupMenuButton<String>(
                         onSelected: (value) async {
                           if (value == 'edit') {
@@ -256,6 +266,22 @@ class _LessonManagementScreenState extends State<LessonManagementScreen> {
                 },
               ),
             ),
+    );
+  }
+
+  Widget _buildStatusTag(bool isPublished) {
+    final label = isPublished ? 'Đã xuất bản' : 'Chờ duyệt';
+    final color = isPublished ? Colors.green : Colors.orange;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: color, fontSize: 12),
+      ),
     );
   }
 }

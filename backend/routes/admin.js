@@ -193,8 +193,17 @@ router.delete('/users/:id', authenticateToken, requireAdmin, async (req, res) =>
 router.get('/content/pending', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const [courses] = await pool.query(
-            `SELECT id, title, teacher_name, created_at 
-       FROM courses WHERE is_published = FALSE`
+            `SELECT car.id as request_id,
+                    c.id,
+                    c.title,
+                    c.teacher_name,
+                    c.teacher_id,
+                    car.note,
+                    car.requested_at
+       FROM course_approval_requests car
+       JOIN courses c ON car.course_id = c.id
+       WHERE car.status = 'pending'
+       ORDER BY car.requested_at DESC`
         );
         const [lessons] = await pool.query(
             `SELECT l.id, l.title, l.course_id, c.title as course_title, l.created_at
@@ -253,6 +262,16 @@ router.post('/content/approve', authenticateToken, requireAdmin, [
         }
 
         await pool.query(query, [id]);
+        if (type === 'course') {
+            await pool.query(
+                `UPDATE course_approval_requests
+         SET status = 'approved',
+             reviewed_by = ?,
+             reviewed_at = CURRENT_TIMESTAMP
+         WHERE course_id = ? AND status = 'pending'`,
+                [req.user.id, id]
+            );
+        }
         res.json({
             success: true,
             message: 'Content approved'

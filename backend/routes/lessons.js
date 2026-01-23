@@ -443,9 +443,9 @@ router.post('/quiz-questions', authenticateToken, requireTeacher, [
     body('courseId').optional().notEmpty(),
     body('lessonId').optional().notEmpty(),
     body('question').trim().isLength({ min: 5 }),
-    body('options').isArray({ min: 2 }),
+    body('options').isArray({ min: 1 }),
     body('correctIndex').isInt({ min: 0 }),
-    body('type').optional().isIn(['multiple_choice', 'true_false', 'matching']),
+    body('type').optional().isIn(['multiple_choice', 'true_false', 'matching', 'fill_blank']),
     body('difficulty').optional().isIn(['easy', 'medium', 'hard']),
     body('isPublished').optional().isBoolean()
 ], async (req, res) => {
@@ -471,6 +471,13 @@ router.post('/quiz-questions', authenticateToken, requireTeacher, [
             difficulty = 'medium',
             isPublished = true
         } = req.body;
+
+        if (type !== 'fill_blank' && options.length < 2) {
+            return res.status(400).json({
+                success: false,
+                message: 'Quiz options must have at least 2 items'
+            });
+        }
 
         if (!courseId && !lessonId) {
             return res.status(400).json({
@@ -546,9 +553,9 @@ router.post('/quiz-questions', authenticateToken, requireTeacher, [
 // ==================== UPDATE QUIZ QUESTION ====================
 router.put('/quiz-questions/:id', authenticateToken, requireTeacher, [
     body('question').optional().trim().isLength({ min: 5 }),
-    body('options').optional().isArray({ min: 2 }),
+    body('options').optional().isArray({ min: 1 }),
     body('correctIndex').optional().isInt({ min: 0 }),
-    body('type').optional().isIn(['multiple_choice', 'true_false', 'matching']),
+    body('type').optional().isIn(['multiple_choice', 'true_false', 'matching', 'fill_blank']),
     body('difficulty').optional().isIn(['easy', 'medium', 'hard']),
     body('isPublished').optional().isBoolean()
 ], async (req, res) => {
@@ -598,6 +605,13 @@ router.put('/quiz-questions/:id', authenticateToken, requireTeacher, [
         }
 
         const { question, options, correctIndex, explanation, audioUrl, type, difficulty, isPublished } = req.body;
+
+        if (options && type && type !== 'fill_blank' && options.length < 2) {
+            return res.status(400).json({
+                success: false,
+                message: 'Quiz options must have at least 2 items'
+            });
+        }
 
         await pool.query(
             `UPDATE quiz_questions 
@@ -686,6 +700,147 @@ router.delete('/quiz-questions/:id', authenticateToken, requireTeacher, async (r
         res.status(500).json({
             success: false,
             message: 'Failed to delete quiz question',
+            error: error.message
+        });
+    }
+});
+
+// ==================== START QUIZ ATTEMPT (Time Tracking) ====================
+router.post('/quiz-start', authenticateToken, [
+    body('courseId').optional().notEmpty(),
+    body('lessonId').optional().notEmpty()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({
+                success: false,
+                message: 'Validation failed',
+                errors: errors.array()
+            });
+        }
+
+        const { courseId, lessonId } = req.body;
+        if (!courseId && !lessonId) {
+            return res.status(400).json({
+                success: false,
+                message: 'courseId or lessonId is required'
+            });
+        }
+
+        const attemptId = uuidv4();
+        await pool.query(
+            `INSERT INTO quiz_attempts (id, user_id, course_id, lesson_id, started_at)
+             VALUES (?, ?, ?, ?, NOW())`,
+            [attemptId, req.user.id, courseId || null, lessonId || null]
+        );
+
+        res.status(201).json({
+            success: true,
+            message: 'Quiz attempt started',
+            data: { attemptId, startedAt: new Date().toISOString() }
+        });
+    } catch (error) {
+        console.error('Start quiz attempt error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to start quiz attempt',
+            error: error.message
+        });
+    }
+});
+
+// ==================== SUBMIT QUIZ ATTEMPT ====================
+router.post('/quiz-submit', authenticateToken, [
+    body('attemptId').notEmpty(),
+    body('answers').isArray(),
+    body('totalQuestions').isInt({ min: 1 }),
+    body('correctAnswers').isInt({ min: 0 })
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({
+                success: false,
+                message: 'Validation failed',
+                errors: errors.array()
+            });
+        }
+
+        const { attemptId, answers, totalQuestions, correctAnswers } = req.body;
+
+        // Verify attempt exists and belongs to user
+        const [attempts] = await pool.query(
+            'SELECT id, user_id, started_at, is_completed FROM quiz_attempts WHERE id = ?',
+            [attemptId]
+        );
+
+        if (attempts.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Quiz attempt not found'
+            });
+        }
+
+        const attempt = attempts[0];
+        if (attempt.user_id !== req.user.id) {
+            return res.status(403).json({
+                success: false,
+                message: 'Not allowed to submit this quiz attempt'
+            });
+        }
+
+        if (attempt.is_completed) {
+            return res.status(400).json({
+                success: false,
+                message: 'Quiz attempt already completed'
+            });
+        }
+
+        // Calculate time spent
+        const startedAt = new Date(attempt.started_at);
+        const endedAt = new Date();
+        const timeSpentSeconds = Math.round((endedAt - startedAt) / 1000);
+        const score = (correctAnswers / totalQuestions) * 100;
+
+        await pool.query(
+            `UPDATE quiz_attempts 
+             SET ended_at = NOW(),
+                 time_spent_seconds = ?,
+                 total_questions = ?,
+                 correct_answers = ?,
+                 score = ?,
+                 answers = ?,
+                 is_completed = TRUE
+             WHERE id = ?`,
+            [timeSpentSeconds, totalQuestions, correctAnswers, score, JSON.stringify(answers), attemptId]
+        );
+
+        // Update user progress
+        await pool.query(
+            `UPDATE user_progress 
+             SET quizzes_taken = quizzes_taken + 1,
+                 average_score = (average_score * quizzes_taken + ?) / (quizzes_taken + 1)
+             WHERE user_id = ?`,
+            [score, req.user.id]
+        );
+
+        res.json({
+            success: true,
+            message: 'Quiz submitted successfully',
+            data: {
+                attemptId,
+                score,
+                timeSpentSeconds,
+                totalQuestions,
+                correctAnswers
+            }
+        });
+    } catch (error) {
+        console.error('Submit quiz attempt error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to submit quiz attempt',
             error: error.message
         });
     }

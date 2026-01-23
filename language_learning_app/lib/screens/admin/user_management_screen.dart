@@ -118,7 +118,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: role,
+                initialValue: role,
                 decoration: const InputDecoration(
                   labelText: 'Vai trò',
                   border: OutlineInputBorder(),
@@ -179,62 +179,127 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _loadUsers,
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: _users.length,
-                itemBuilder: (context, index) {
-                  final user = _users[index];
-                  final isLocked = user['isLocked'] == true;
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: ListTile(
-                      title: Text(user['displayName'] ?? 'User'),
-                      subtitle: Text(user['email'] ?? ''),
-                      trailing: PopupMenuButton<String>(
-                        onSelected: (value) async {
-                          switch (value) {
-                            case 'lock':
-                            case 'unlock':
-                              await _toggleLock(user);
-                              break;
-                            case 'delete':
-                              await _deleteUser(user);
-                              break;
-                            default:
-                              await _updateRole(user, value);
-                          }
-                        },
-                        itemBuilder: (context) => [
-                          PopupMenuItem(
-                            value: isLocked ? 'unlock' : 'lock',
-                            child: Text(isLocked ? 'Mở khóa' : 'Khóa'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'student',
-                            child: Text('Đặt vai trò: Học viên'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'teacher',
-                            child: Text('Đặt vai trò: Giáo viên'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'admin',
-                            child: Text('Đặt vai trò: Quản trị'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'delete',
-                            child: Text(
-                              'Xóa',
-                              style: TextStyle(color: Colors.red),
+              child: _users.isEmpty
+                  ? ListView(
+                      padding: const EdgeInsets.all(24),
+                      children: [
+                        Icon(Icons.people_outline, color: Colors.grey[400], size: 52),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Chưa có người dùng.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey[600]),
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _users.length,
+                      itemBuilder: (context, index) {
+                        final user = _users[index];
+                        final isLocked = user['isLocked'] == true;
+                        final role = (user['role'] ?? 'student') as String;
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          child: ListTile(
+                            title: Text(user['displayName'] ?? 'User'),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(user['email'] ?? ''),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    _buildRoleChip(role),
+                                    const SizedBox(width: 8),
+                                    _buildLockChip(isLocked),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (value) async {
+                                switch (value) {
+                                  case 'lock':
+                                  case 'unlock':
+                                    await _toggleLock(user);
+                                    break;
+                                  case 'delete':
+                                    await _deleteUser(user);
+                                    break;
+                                  default:
+                                    await _updateRole(user, value);
+                                }
+                              },
+                              itemBuilder: (context) => [
+                                PopupMenuItem(
+                                  value: isLocked ? 'unlock' : 'lock',
+                                  child: Text(isLocked ? 'Mở khóa' : 'Khóa'),
+                                ),
+                                const PopupMenuItem(
+                                  value: 'student',
+                                  child: Text('Đặt vai trò: Học viên'),
+                                ),
+                                const PopupMenuItem(
+                                  value: 'teacher',
+                                  child: Text('Đặt vai trò: Giáo viên'),
+                                ),
+                                const PopupMenuItem(
+                                  value: 'admin',
+                                  child: Text('Đặt vai trò: Quản trị'),
+                                ),
+                                const PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text(
+                                    'Xóa',
+                                    style: TextStyle(color: Colors.red),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
             ),
+    );
+  }
+
+  Widget _buildRoleChip(String role) {
+    final label =
+        role == 'admin' ? 'Quản trị' : role == 'teacher' ? 'Giáo viên' : 'Học viên';
+    final color =
+        role == 'admin'
+            ? const Color(0xFFEF4444)
+            : role == 'teacher'
+            ? const Color(0xFF10B981)
+            : const Color(0xFF6366F1);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: color, fontSize: 12),
+      ),
+    );
+  }
+
+  Widget _buildLockChip(bool isLocked) {
+    final label = isLocked ? 'Đã khóa' : 'Hoạt động';
+    final color = isLocked ? const Color(0xFFF97316) : const Color(0xFF16A34A);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: color, fontSize: 12),
+      ),
     );
   }
 }

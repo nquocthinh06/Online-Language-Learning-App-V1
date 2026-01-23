@@ -18,15 +18,22 @@ router.get('/', optionalAuth, async (req, res) => {
 
         let query = `
       SELECT c.*, 
-             GROUP_CONCAT(ct.tag) as tags
+             GROUP_CONCAT(ct.tag) as tags,
+             car.status as approval_status,
+             car.requested_at as approval_requested_at
       FROM courses c
       LEFT JOIN course_tags ct ON c.id = ct.course_id
+      LEFT JOIN course_approval_requests car ON c.id = car.course_id
       WHERE 1=1
     `;
         const params = [];
 
         if (!allowUnpublished) {
             query += ' AND c.is_published = TRUE';
+        }
+        if (allowUnpublished && req.user.role === 'teacher') {
+            query += ' AND c.teacher_id = ?';
+            params.push(req.user.id);
         }
 
         if (language) {
@@ -85,6 +92,8 @@ router.get('/', optionalAuth, async (req, res) => {
             enrolledCount: course.enrolled_count,
             rating: parseFloat(course.rating) || 0,
             isPublished: course.is_published,
+            approvalStatus: course.approval_status,
+            approvalRequestedAt: course.approval_requested_at,
             createdAt: course.created_at,
             updatedAt: course.updated_at,
             tags: course.tags ? course.tags.split(',') : []
@@ -111,9 +120,12 @@ router.get('/:id', optionalAuth, async (req, res) => {
         const allowUnpublished =
             req.user && ['admin', 'teacher'].includes(req.user.role);
         const [courses] = await pool.query(
-            `SELECT c.*, GROUP_CONCAT(ct.tag) as tags
+            `SELECT c.*, GROUP_CONCAT(ct.tag) as tags,
+                    car.status as approval_status,
+                    car.requested_at as approval_requested_at
        FROM courses c
        LEFT JOIN course_tags ct ON c.id = ct.course_id
+       LEFT JOIN course_approval_requests car ON c.id = car.course_id
        WHERE c.id = ?
        GROUP BY c.id`,
             [req.params.id]
@@ -131,6 +143,18 @@ router.get('/:id', optionalAuth, async (req, res) => {
             return res.status(403).json({
                 success: false,
                 message: 'Course not published'
+            });
+        }
+        if (
+            allowUnpublished &&
+            req.user &&
+            req.user.role === 'teacher' &&
+            course.teacher_id !== req.user.id &&
+            !course.is_published
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: 'Not allowed to access this course'
             });
         }
 
@@ -159,6 +183,8 @@ router.get('/:id', optionalAuth, async (req, res) => {
                 enrolledCount: course.enrolled_count,
                 rating: parseFloat(course.rating) || 0,
                 isPublished: course.is_published,
+                approvalStatus: course.approval_status,
+                approvalRequestedAt: course.approval_requested_at,
                 createdAt: course.created_at,
                 updatedAt: course.updated_at,
                 tags: course.tags ? course.tags.split(',') : [],
@@ -203,15 +229,16 @@ router.post('/', authenticateToken, requireTeacher, [
 
         const { title, description, language, level, imageUrl, tags } = req.body;
         const courseId = uuidv4();
+        const isPublished = req.user.role === 'admin';
 
         // Get teacher name
         const [users] = await pool.query('SELECT display_name FROM users WHERE id = ?', [req.user.id]);
         const teacherName = users[0]?.display_name || 'Unknown';
 
         await pool.query(
-            `INSERT INTO courses (id, title, description, language, level, image_url, teacher_id, teacher_name)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            [courseId, title, description, language, level, imageUrl, req.user.id, teacherName]
+            `INSERT INTO courses (id, title, description, language, level, image_url, teacher_id, teacher_name, is_published)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [courseId, title, description, language, level, imageUrl, req.user.id, teacherName, isPublished]
         );
 
         // Add tags
@@ -235,6 +262,77 @@ router.post('/', authenticateToken, requireTeacher, [
         res.status(500).json({
             success: false,
             message: 'Failed to create course',
+            error: error.message
+        });
+    }
+});
+
+// ==================== REQUEST COURSE APPROVAL ====================
+router.post('/:id/request-approval', authenticateToken, requireTeacher, [
+    body('note').optional().isString().trim().isLength({ max: 500 })
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({
+                success: false,
+                message: 'Validation failed',
+                errors: errors.array()
+            });
+        }
+
+        const courseId = req.params.id;
+        const note = req.body.note || null;
+
+        const [courses] = await pool.query(
+            'SELECT id, teacher_id, is_published FROM courses WHERE id = ?',
+            [courseId]
+        );
+
+        if (courses.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Course not found'
+            });
+        }
+
+        const course = courses[0];
+        if (req.user.role !== 'admin' && course.teacher_id !== req.user.id) {
+            return res.status(403).json({
+                success: false,
+                message: 'Not allowed to request approval for this course'
+            });
+        }
+        if (course.is_published) {
+            return res.status(400).json({
+                success: false,
+                message: 'Course is already published'
+            });
+        }
+
+        const requestId = uuidv4();
+        await pool.query(
+            `INSERT INTO course_approval_requests
+       (id, course_id, teacher_id, status, note)
+       VALUES (?, ?, ?, 'pending', ?)
+       ON DUPLICATE KEY UPDATE
+         status = 'pending',
+         note = VALUES(note),
+         requested_at = CURRENT_TIMESTAMP,
+         reviewed_by = NULL,
+         reviewed_at = NULL`,
+            [requestId, courseId, req.user.id, note]
+        );
+
+        res.json({
+            success: true,
+            message: 'Approval request sent'
+        });
+    } catch (error) {
+        console.error('Request approval error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to request approval',
             error: error.message
         });
     }

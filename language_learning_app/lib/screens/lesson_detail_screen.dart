@@ -27,6 +27,80 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final role = context.watch<AuthService>().currentUserRole ?? 'student';
+    final isInstructor = role == 'teacher' || role == 'admin';
+
+    if (isInstructor) {
+      return Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Color(0xFFF3E8FF),
+                Color(0xFFE0F2FE),
+                Color(0xFFFCE7F3),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.school, size: 60, color: Color(0xFF7C3AED)),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Chức năng học bài chỉ dành cho học viên.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Quay lại'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (widget.lesson.contents.isEmpty) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.inbox, size: 56, color: Colors.grey),
+                const SizedBox(height: 16),
+                Text(
+                  'Bài học chưa có nội dung.',
+                  style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Quay lại'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final content = widget.lesson.contents[_currentIndex];
 
     return Scaffold(
@@ -316,6 +390,8 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
 
   Future<void> _completeLesson() async {
     final authService = context.read<AuthService>();
+    final role = authService.currentUserRole ?? 'student';
+    if (role == 'teacher' || role == 'admin') return;
     if (!authService.isLoggedIn) return;
 
     final timeSpent = DateTime.now().difference(_startTime!).inSeconds;
