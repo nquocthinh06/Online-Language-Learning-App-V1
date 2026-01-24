@@ -21,6 +21,8 @@ CREATE TABLE users (
     date_of_birth DATE,
     gender ENUM('male', 'female', 'other') DEFAULT 'other',
     primary_language VARCHAR(50),
+    phone_number VARCHAR(20),
+    location VARCHAR(255),
     photo_url TEXT,
     is_locked BOOLEAN DEFAULT FALSE,
     role ENUM('student', 'teacher', 'admin') DEFAULT 'student',
@@ -28,7 +30,8 @@ CREATE TABLE users (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     
     INDEX idx_email (email),
-    INDEX idx_role (role)
+    INDEX idx_role (role),
+    INDEX idx_phone_number (phone_number)
 ) ENGINE=InnoDB;
 
 -- ============================================

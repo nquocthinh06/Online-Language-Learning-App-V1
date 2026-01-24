@@ -226,6 +226,8 @@ class AuthService extends ChangeNotifier {
     String? gender,
     String? primaryLanguage,
     String? photoUrl,
+    String? phoneNumber,
+    String? location,
   }) async {
     try {
       final response = await ApiService.put('/auth/profile', {
@@ -234,6 +236,8 @@ class AuthService extends ChangeNotifier {
         if (gender != null) 'gender': gender,
         if (primaryLanguage != null) 'primaryLanguage': primaryLanguage,
         if (photoUrl != null) 'photoUrl': photoUrl,
+        if (phoneNumber != null) 'phoneNumber': phoneNumber,
+        if (location != null) 'location': location,
       });
 
       if (response.success) {

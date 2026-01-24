@@ -1,6 +1,26 @@
 import 'api_service.dart';
 
 class AdminService {
+  /// Get dashboard statistics from database
+  static Future<Map<String, dynamic>> getDashboardStats() async {
+    try {
+      final response = await ApiService.get('/admin/stats');
+      if (response.success && response.data is Map<String, dynamic>) {
+        return response.data as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    // Return empty stats if failed
+    return {
+      'totalStudents': 0,
+      'totalCourses': 0,
+      'totalLessons': 0,
+      'totalTeachers': 0,
+      'totalQuizQuestions': 0,
+      'pendingApprovals': 0,
+      'averageCompletionRate': 0.0,
+    };
+  }
+
   static Future<List<Map<String, dynamic>>> getUsers() async {
     try {
       final response = await ApiService.get('/admin/users');
@@ -84,5 +104,33 @@ class AdminService {
     } catch (_) {
       return false;
     }
+  }
+
+  static Future<bool> rejectContent({
+    required String type,
+    required String id,
+    String? reason,
+  }) async {
+    try {
+      final response = await ApiService.post('/admin/content/reject', {
+        'type': type,
+        'id': id,
+        if (reason != null) 'reason': reason,
+      });
+      return response.success;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Get all courses for admin (including unpublished)
+  static Future<List<Map<String, dynamic>>> getAllCourses() async {
+    try {
+      final response = await ApiService.get('/admin/courses');
+      if (response.success && response.data is List) {
+        return List<Map<String, dynamic>>.from(response.data as List);
+      }
+    } catch (_) {}
+    return [];
   }
 }

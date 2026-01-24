@@ -7,6 +7,8 @@ class UserModel {
   final DateTime? dateOfBirth;
   final String? gender; // male, female, other
   final String? primaryLanguage;
+  final String? phoneNumber;
+  final String? location;
   final DateTime createdAt;
   final UserProgress progress;
   final UserSettings settings;
@@ -20,6 +22,8 @@ class UserModel {
     this.dateOfBirth,
     this.gender,
     this.primaryLanguage,
+    this.phoneNumber,
+    this.location,
     required this.createdAt,
     required this.progress,
     required this.settings,
@@ -50,6 +54,8 @@ class UserModel {
       dateOfBirth: dateOfBirth,
       gender: json['gender'],
       primaryLanguage: json['primaryLanguage'],
+      phoneNumber: json['phoneNumber'],
+      location: json['location'],
       createdAt: createdAt,
       progress: UserProgress.fromJson(json['progress'] ?? {}),
       settings: UserSettings.fromJson(json['settings'] ?? {}),
@@ -66,6 +72,8 @@ class UserModel {
       'dateOfBirth': dateOfBirth?.toIso8601String(),
       'gender': gender,
       'primaryLanguage': primaryLanguage,
+      'phoneNumber': phoneNumber,
+      'location': location,
       'createdAt': createdAt.toIso8601String(),
       'progress': progress.toJson(),
       'settings': settings.toJson(),

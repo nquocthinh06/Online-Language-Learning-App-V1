@@ -182,7 +182,7 @@ router.get('/profile', authenticateToken, async (req, res) => {
     try {
         const [users] = await pool.query(
             `SELECT u.id, u.email, u.display_name, u.photo_url, u.role, u.created_at,
-              u.date_of_birth, u.gender, u.primary_language,
+              u.date_of_birth, u.gender, u.primary_language, u.phone_number, u.location,
               up.total_xp, up.current_streak, up.longest_streak, up.words_learned,
               up.lessons_completed, up.quizzes_taken, up.average_score, up.total_time_minutes,
               us.daily_goal_minutes, us.notifications_enabled, us.reminder_time,
@@ -214,6 +214,8 @@ router.get('/profile', authenticateToken, async (req, res) => {
                 dateOfBirth: user.date_of_birth,
                 gender: user.gender,
                 primaryLanguage: user.primary_language,
+                phoneNumber: user.phone_number,
+                location: user.location,
                 createdAt: user.created_at,
                 progress: {
                     totalXp: user.total_xp || 0,
@@ -251,7 +253,9 @@ router.put('/profile', authenticateToken, [
     body('displayName').optional().trim().isLength({ min: 2 }),
     body('dateOfBirth').optional().isISO8601(),
     body('gender').optional().isIn(['male', 'female', 'other']),
-    body('primaryLanguage').optional().trim().notEmpty()
+    body('primaryLanguage').optional().trim().notEmpty(),
+    body('phoneNumber').optional().trim(),
+    body('location').optional().trim()
 ], async (req, res) => {
     try {
         const errors = validationResult(req);
@@ -263,7 +267,7 @@ router.put('/profile', authenticateToken, [
             });
         }
 
-        const { displayName, photoUrl, dateOfBirth, gender, primaryLanguage } = req.body;
+        const { displayName, photoUrl, dateOfBirth, gender, primaryLanguage, phoneNumber, location } = req.body;
 
         await pool.query(
             `UPDATE users 
@@ -271,9 +275,11 @@ router.put('/profile', authenticateToken, [
            photo_url = COALESCE(?, photo_url),
            date_of_birth = COALESCE(?, date_of_birth),
            gender = COALESCE(?, gender),
-           primary_language = COALESCE(?, primary_language)
+           primary_language = COALESCE(?, primary_language),
+           phone_number = COALESCE(?, phone_number),
+           location = COALESCE(?, location)
        WHERE id = ?`,
-            [displayName, photoUrl, dateOfBirth, gender, primaryLanguage, req.user.id]
+            [displayName, photoUrl, dateOfBirth, gender, primaryLanguage, phoneNumber, location, req.user.id]
         );
 
         res.json({

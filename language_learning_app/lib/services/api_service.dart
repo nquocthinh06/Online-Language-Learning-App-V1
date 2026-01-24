@@ -109,6 +109,40 @@ class ApiService {
     }
   }
 
+  /// UPLOAD FILE request (multipart)
+  static Future<ApiResponse> uploadFile(
+    String endpoint,
+    String filePath, {
+    String fieldName = 'file',
+    Map<String, String>? additionalFields,
+  }) async {
+    try {
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$baseUrl$endpoint'),
+      );
+
+      // Add auth header
+      if (_authToken != null) {
+        request.headers['Authorization'] = 'Bearer $_authToken';
+      }
+
+      // Add file
+      request.files.add(await http.MultipartFile.fromPath(fieldName, filePath));
+
+      // Add additional fields
+      if (additionalFields != null) {
+        request.fields.addAll(additionalFields);
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+      return _handleResponse(response);
+    } catch (e) {
+      return ApiResponse(success: false, message: 'Upload error: $e');
+    }
+  }
+
   /// Handle HTTP response
   static ApiResponse _handleResponse(http.Response response) {
     try {

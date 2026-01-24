@@ -340,11 +340,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             _buildInfoRow(
                               Icons.phone_outlined,
-                              '+84 123 456 789',
+                              profile?.phoneNumber ?? '',
                             ),
                             _buildInfoRow(
                               Icons.location_on_outlined,
-                              'Hà Nội, Việt Nam',
+                              profile?.location ?? '',
                             ),
                             _buildInfoRow(
                               Icons.calendar_today_outlined,

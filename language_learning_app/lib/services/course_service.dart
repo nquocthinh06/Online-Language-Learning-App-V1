@@ -369,6 +369,39 @@ class CourseService extends ChangeNotifier {
     }
   }
 
+  /// Approve course (admin only)
+  Future<bool> approveCourse(String courseId) async {
+    try {
+      final response = await ApiService.post('/admin/content/approve', {
+        'type': 'course',
+        'id': courseId,
+      });
+      if (response.success) {
+        await loadCourses(includeUnpublished: true);
+      }
+      return response.success;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Reject course (admin only)
+  Future<bool> rejectCourse(String courseId, {String? reason}) async {
+    try {
+      final response = await ApiService.post('/admin/content/reject', {
+        'type': 'course',
+        'id': courseId,
+        if (reason != null) 'reason': reason,
+      });
+      if (response.success) {
+        await loadCourses(includeUnpublished: true);
+      }
+      return response.success;
+    } catch (e) {
+      return false;
+    }
+  }
+
   // ==================== MOCK DATA (Fallback) ====================
 
   List<Course> _getMockCourses() {
