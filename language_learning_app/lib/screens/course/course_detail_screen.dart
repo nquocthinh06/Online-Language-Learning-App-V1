@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/course.dart';
+import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/course_service.dart';
+import '../../services/progress_service.dart';
 import '../lesson_detail_screen.dart';
 import '../quiz_screen.dart';
 import '../chat/chat_screen.dart';
@@ -19,6 +23,10 @@ class CourseDetailScreen extends StatefulWidget {
 class _CourseDetailScreenState extends State<CourseDetailScreen> {
   bool _isLoading = false;
   List<Lesson> _lessons = [];
+  CourseProgress? _courseProgress;
+  UserProgress? _userProgress;
+  Set<String> _completedLessonIds = {};
+  StreamSubscription<void>? _progressSubscription;
 
   // Design constants matching app design system
   static const _primaryPurple = Color(0xFF7C3AED);
@@ -30,7 +38,38 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _progressSubscription = ProgressService.progressUpdates.listen((_) {
+      _loadProgress();
+    });
     _loadLessons();
+    _loadProgress();
+  }
+
+  @override
+  void dispose() {
+    _progressSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadProgress() async {
+    final authService = context.read<AuthService>();
+    if (!authService.isLoggedIn) return;
+    
+    final courseProgressMap = await ProgressService.getCourseProgress();
+    final userProgress = await ProgressService.getUserProgress();
+    
+    if (!mounted) return;
+    setState(() {
+      _courseProgress = courseProgressMap[widget.course.id];
+      _userProgress = userProgress;
+      // Track completed lessons based on completed count
+      if (_courseProgress != null && _lessons.isNotEmpty) {
+        _completedLessonIds = _lessons
+            .take(_courseProgress!.completedLessons)
+            .map((l) => l.id)
+            .toSet();
+      }
+    });
   }
 
   Future<void> _loadLessons() async {
@@ -47,6 +86,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     setState(() {
       _lessons = lessons;
       _isLoading = false;
+      // Update completed lessons set after loading lessons
+      if (_courseProgress != null) {
+        _completedLessonIds = lessons
+            .take(_courseProgress!.completedLessons)
+            .map((l) => l.id)
+            .toSet();
+      }
     });
   }
 
@@ -361,69 +407,94 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       bottomNavigationBar:
           isInstructor
               ? null
-              : Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 16,
-                        offset: const Offset(0, -4),
-                      ),
-                    ],
-                  ),
-                  child: SafeArea(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF7C3AED), Color(0xFF8B5CF6)],
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _primaryPurple.withValues(alpha: 0.4),
-                            blurRadius: 12,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: _lessons.isEmpty
-                              ? null
-                              : () => _openLessonDetail(_lessons.first),
-                          borderRadius: BorderRadius.circular(16),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.play_arrow_rounded,
-                                  color: Colors.white,
-                                  size: 24,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Tiếp tục học',
-                                  style: TextStyle(
-                                    color: _lessons.isEmpty
-                                        ? Colors.white60
-                                        : Colors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+              : _buildBottomButton(),
+    );
+  }
+
+  Widget _buildBottomButton() {
+    final completedCount = _courseProgress?.completedLessons ?? 0;
+    final totalLessons = _courseProgress?.totalLessons ?? widget.course.totalLessons;
+    final isCompleted = completedCount >= totalLessons && totalLessons > 0;
+    final hasStarted = completedCount > 0;
+    
+    // Find the next lesson to continue
+    final nextLessonIndex = completedCount < _lessons.length ? completedCount : 0;
+    final nextLesson = _lessons.isNotEmpty ? _lessons[nextLessonIndex] : null;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isCompleted 
+                  ? [const Color(0xFF10B981), const Color(0xFF34D399)]
+                  : [const Color(0xFF7C3AED), const Color(0xFF8B5CF6)],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: (isCompleted 
+                    ? const Color(0xFF10B981) 
+                    : _primaryPurple).withValues(alpha: 0.4),
+                blurRadius: 12,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _lessons.isEmpty || nextLesson == null
+                  ? null
+                  : () => _openLessonDetail(nextLesson),
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      isCompleted 
+                          ? Icons.replay_rounded
+                          : hasStarted 
+                              ? Icons.play_arrow_rounded
+                              : Icons.rocket_launch_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      isCompleted 
+                          ? 'Học lại từ đầu'
+                          : hasStarted 
+                              ? 'Tiếp tục học (Bài ${nextLessonIndex + 1})'
+                              : 'Bắt đầu học',
+                      style: TextStyle(
+                        color: _lessons.isEmpty
+                            ? Colors.white60
+                            : Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ),
+                  ],
                 ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -764,14 +835,25 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   }
 
   Widget _buildProgressCard(BuildContext context, Course course) {
-    const progress = 0.4; // Demo progress
-    final completedLessons = (course.totalLessons * progress).round();
+    // Use actual progress from database
+    final completedLessons = _courseProgress?.completedLessons ?? 0;
+    final totalLessons = _courseProgress?.totalLessons ?? course.totalLessons;
+    final progress = totalLessons > 0 
+        ? (completedLessons / totalLessons).clamp(0.0, 1.0) 
+        : 0.0;
+    final progressPercent = (progress * 100).round();
+    final isCompleted = progressPercent >= 100;
+    final hasStarted = progressPercent > 0;
+    final streak = _userProgress?.currentStreak ?? 0;
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
+        border: isCompleted 
+            ? Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4), width: 2)
+            : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.06),
@@ -782,127 +864,212 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       ),
       child: Column(
         children: [
+          // Header row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF8B5CF6), Color(0xFF7C3AED)],
+                      gradient: LinearGradient(
+                        colors: isCompleted 
+                            ? [const Color(0xFF10B981), const Color(0xFF34D399)]
+                            : [const Color(0xFF8B5CF6), const Color(0xFF7C3AED)],
                       ),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
-                      Icons.trending_up,
+                    child: Icon(
+                      isCompleted 
+                          ? Icons.emoji_events_rounded
+                          : hasStarted 
+                              ? Icons.trending_up_rounded
+                              : Icons.play_circle_outline_rounded,
                       color: Colors.white,
-                      size: 20,
+                      size: 22,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Text(
-                    'Tiến độ học',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isCompleted 
+                            ? 'Hoàn thành!' 
+                            : hasStarted 
+                                ? 'Tiến độ học' 
+                                : 'Chưa bắt đầu',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: isCompleted ? const Color(0xFF059669) : Colors.black87,
+                        ),
+                      ),
+                      if (isCompleted)
+                        const Text(
+                          'Xuất sắc! Bạn đã hoàn thành khóa học',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF059669),
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
+                  horizontal: 14,
+                  vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFEDE9FE), Color(0xFFF3E8FF)],
+                  gradient: LinearGradient(
+                    colors: isCompleted 
+                        ? [const Color(0xFF10B981), const Color(0xFF34D399)]
+                        : hasStarted
+                            ? [const Color(0xFF7C3AED), const Color(0xFF8B5CF6)]
+                            : [Colors.grey.shade400, Colors.grey.shade500],
                   ),
                   borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: (isCompleted 
+                          ? const Color(0xFF10B981) 
+                          : _primaryPurple).withValues(alpha: 0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: Text(
-                  '${(progress * 100).round()}%',
+                  '$progressPercent%',
                   style: const TextStyle(
-                    color: Color(0xFF7C3AED),
+                    color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: 15,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
+          
+          // Progress bar
           Stack(
             children: [
               Container(
-                height: 10,
+                height: 12,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEDE9FE),
+                  color: Colors.grey.shade200,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  return Container(
-                    height: 10,
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 500),
+                    height: 12,
                     width: constraints.maxWidth * progress,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF8B5CF6), Color(0xFFEC4899)],
+                      gradient: LinearGradient(
+                        colors: isCompleted 
+                            ? [const Color(0xFF10B981), const Color(0xFF34D399)]
+                            : [const Color(0xFF8B5CF6), const Color(0xFFEC4899)],
                       ),
                       borderRadius: BorderRadius.circular(10),
+                      boxShadow: progress > 0 ? [
+                        BoxShadow(
+                          color: (isCompleted 
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFF8B5CF6)).withValues(alpha: 0.4),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ] : null,
                     ),
                   );
                 },
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          
+          // Stats row
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.check_circle,
-                    size: 16,
-                    color: Colors.grey[500],
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '$completedLessons/${course.totalLessons} bài học hoàn thành',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
+              Expanded(
+                child: _buildProgressStat(
+                  icon: Icons.check_circle_rounded,
+                  iconColor: const Color(0xFF10B981),
+                  label: 'Bài đã học',
+                  value: '$completedLessons/$totalLessons',
+                ),
               ),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.local_fire_department,
-                    size: 16,
-                    color: Color(0xFFF97316),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '5 ngày liên tục',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
+              Container(
+                width: 1,
+                height: 40,
+                color: Colors.grey.shade200,
               ),
+              Expanded(
+                child: _buildProgressStat(
+                  icon: Icons.local_fire_department_rounded,
+                  iconColor: const Color(0xFFF97316),
+                  label: 'Chuỗi ngày',
+                  value: '$streak ngày',
+                ),
+              ),
+              if (isCompleted) ...[
+                Container(
+                  width: 1,
+                  height: 40,
+                  color: Colors.grey.shade200,
+                ),
+                Expanded(
+                  child: _buildProgressStat(
+                    icon: Icons.workspace_premium_rounded,
+                    iconColor: const Color(0xFFEAB308),
+                    label: 'Trạng thái',
+                    value: 'Hoàn tất',
+                    valueColor: const Color(0xFF059669),
+                  ),
+                ),
+              ],
             ],
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildProgressStat({
+    required IconData icon,
+    required Color iconColor,
+    required String label,
+    required String value,
+    Color? valueColor,
+  }) {
+    return Column(
+      children: [
+        Icon(icon, color: iconColor, size: 20),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+            color: valueColor ?? Colors.black87,
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            color: Colors.grey[600],
+          ),
+        ),
+      ],
     );
   }
 
@@ -1008,9 +1175,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     int index,
     bool isInstructor,
   ) {
-    final isCompleted = index < 3; // Demo: first 3 lessons completed
-    final isLocked = index > 5; // Demo: lessons after 5 are locked
-    final isCurrent = index == 3; // Demo: lesson 4 is current
+    final completedCount = _courseProgress?.completedLessons ?? 0;
+    final isCompleted = index < completedCount;
+    final isCurrent = index == completedCount && index < _lessons.length;
+    // Don't lock any lessons - let users learn at their own pace
+    final isLocked = false;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),

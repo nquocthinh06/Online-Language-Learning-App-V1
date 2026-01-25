@@ -1544,28 +1544,28 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
     final title = _titleController.text.trim();
     final description = _descController.text.trim();
 
-    final course = Course(
-      id: widget.course?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
-      title: title,
-      description: description,
-      language: _selectedLanguage,
-      level: _selectedLevel,
-      imageUrl: _selectedEmoji,
-      totalLessons: widget.course?.totalLessons ?? 0,
-      createdAt: widget.course?.createdAt ?? DateTime.now(),
-      updatedAt: DateTime.now(),
-    );
-
     final courseService = context.read<CourseService>();
-    final success = isEditing
-        ? await courseService.updateCourse(course, includeUnpublished: true)
-        : await courseService.createCourse(course, includeUnpublished: true);
 
-    if (mounted) {
-      setState(() => _isLoading = false);
+    if (isEditing) {
+      // Update existing course
+      final course = Course(
+        id: widget.course!.id,
+        title: title,
+        description: description,
+        language: _selectedLanguage,
+        level: _selectedLevel,
+        imageUrl: _selectedEmoji,
+        totalLessons: widget.course?.totalLessons ?? 0,
+        createdAt: widget.course?.createdAt ?? DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
 
-      if (success) {
-        if (isEditing) {
+      final success = await courseService.updateCourse(course, includeUnpublished: true);
+
+      if (mounted) {
+        setState(() => _isLoading = false);
+
+        if (success) {
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -1574,21 +1574,62 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
             ),
           );
         } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Cập nhật thất bại.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } else {
+      // Create new course - use temporary ID, backend will generate real one
+      final tempCourse = Course(
+        id: '', // Will be replaced by backend
+        title: title,
+        description: description,
+        language: _selectedLanguage,
+        level: _selectedLevel,
+        imageUrl: _selectedEmoji,
+        totalLessons: 0,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      final courseId = await courseService.createCourse(tempCourse, includeUnpublished: true);
+
+      if (mounted) {
+        setState(() => _isLoading = false);
+
+        if (courseId != null) {
+          // Create course object with real ID from backend
+          final createdCourse = Course(
+            id: courseId,
+            title: title,
+            description: description,
+            language: _selectedLanguage,
+            level: _selectedLevel,
+            imageUrl: _selectedEmoji,
+            totalLessons: 0,
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          );
+
           // Show success and navigate to course detail
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
-              builder: (_) => CourseCreatedSuccessScreen(course: course),
+              builder: (_) => CourseCreatedSuccessScreen(course: createdCourse),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Tạo khóa học thất bại.'),
+              backgroundColor: Colors.red,
             ),
           );
         }
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(isEditing ? 'Cập nhật thất bại.' : 'Tạo khóa học thất bại.'),
-            backgroundColor: Colors.red,
-          ),
-        );
       }
     }
   }

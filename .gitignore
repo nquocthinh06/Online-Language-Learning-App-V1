@@ -12,6 +12,7 @@ pnpm-debug.log*
 .pub/
 build/
 coverage/
+**/web/
 
 # Android / Gradle
 **/.gradle/
@@ -30,4 +31,13 @@ Thumbs.db
 # Env
 .env
 .env.*
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+
+# Word documents (not needed in repo)
+*.docx
+*.doc
 

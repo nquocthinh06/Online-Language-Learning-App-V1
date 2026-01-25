@@ -563,51 +563,104 @@ class _QuizQuestionManagementScreenState
                             }
 
                             final courseService = context.read<CourseService>();
-                            final success = question == null
-                                ? await courseService.createQuizQuestion(
-                                    courseId: widget.course.id,
-                                    question: questionText,
-                                    options: options,
-                                    correctIndex: correctIndex,
-                                    explanation:
-                                        explanationController.text.trim().isEmpty
-                                            ? null
-                                            : explanationController.text.trim(),
-                                    type: type,
-                                    isPublished: !isTeacher,
-                                  )
-                                : await courseService.updateQuizQuestion(
-                                    questionId: question.id,
-                                    question: questionText,
-                                    options: options,
-                                    correctIndex: correctIndex,
-                                    explanation:
-                                        explanationController.text.trim().isEmpty
-                                            ? null
-                                            : explanationController.text.trim(),
-                                    type: type,
-                                  );
+                            
+                            if (question == null) {
+                              // Creating new question
+                              final result = await courseService.createQuizQuestion(
+                                courseId: widget.course.id,
+                                question: questionText,
+                                options: options,
+                                correctIndex: correctIndex,
+                                explanation:
+                                    explanationController.text.trim().isEmpty
+                                        ? null
+                                        : explanationController.text.trim(),
+                                type: type,
+                              );
 
-                            if (context.mounted) {
-                              if (success) {
-                                Navigator.pop(context, success);
-                              } else {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: const Row(
-                                      children: [
-                                        Icon(Icons.error, color: Colors.white),
-                                        SizedBox(width: 8),
-                                        Text('Lưu câu hỏi thất bại.'),
-                                      ],
+                              if (context.mounted) {
+                                if (result['success'] == true) {
+                                  final isPending = result['isPublished'] == false;
+                                  Navigator.pop(context, true);
+                                  if (isPending && isTeacher) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: const Row(
+                                          children: [
+                                            Icon(Icons.info, color: Colors.white),
+                                            SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text('Câu hỏi đã được tạo và đang chờ Admin phê duyệt.'),
+                                            ),
+                                          ],
+                                        ),
+                                        backgroundColor: Colors.orange,
+                                        behavior: SnackBarBehavior.floating,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        duration: const Duration(seconds: 4),
+                                      ),
+                                    );
+                                  }
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Row(
+                                        children: [
+                                          const Icon(Icons.error, color: Colors.white),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              result['message'] ?? 'Lưu câu hỏi thất bại.',
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      backgroundColor: Colors.red,
+                                      behavior: SnackBarBehavior.floating,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
                                     ),
-                                    backgroundColor: Colors.red,
-                                    behavior: SnackBarBehavior.floating,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
+                                  );
+                                }
+                              }
+                            } else {
+                              // Updating existing question
+                              final success = await courseService.updateQuizQuestion(
+                                questionId: question.id,
+                                question: questionText,
+                                options: options,
+                                correctIndex: correctIndex,
+                                explanation:
+                                    explanationController.text.trim().isEmpty
+                                        ? null
+                                        : explanationController.text.trim(),
+                                type: type,
+                              );
+
+                              if (context.mounted) {
+                                if (success) {
+                                  Navigator.pop(context, true);
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: const Row(
+                                        children: [
+                                          Icon(Icons.error, color: Colors.white),
+                                          SizedBox(width: 8),
+                                          Text('Cập nhật câu hỏi thất bại.'),
+                                        ],
+                                      ),
+                                      backgroundColor: Colors.red,
+                                      behavior: SnackBarBehavior.floating,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
                                     ),
-                                  ),
-                                );
+                                  );
+                                }
                               }
                             }
                           },
@@ -773,6 +826,210 @@ class _QuizQuestionManagementScreenState
         ),
       ),
     );
+  }
+
+  Future<void> _approveQuestion(QuizQuestion question) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.check_circle, color: Colors.green, size: 28),
+            SizedBox(width: 12),
+            Text('Phê duyệt câu hỏi'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Bạn có chắc muốn phê duyệt câu hỏi này?'),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.green.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                question.question,
+                style: const TextStyle(fontWeight: FontWeight.w500),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Câu hỏi sẽ được hiển thị cho tất cả học viên.',
+              style: TextStyle(color: Colors.green[700], fontSize: 13),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.green),
+            icon: const Icon(Icons.check, size: 18),
+            label: const Text('Phê duyệt'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      final success =
+          await context.read<CourseService>().approveQuizQuestion(question.id);
+      if (success) {
+        await _loadQuestions();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.white),
+                  SizedBox(width: 8),
+                  Text('Đã phê duyệt câu hỏi!'),
+                ],
+              ),
+              backgroundColor: Colors.green,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          );
+        }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(Icons.error, color: Colors.white),
+                SizedBox(width: 8),
+                Text('Phê duyệt câu hỏi thất bại.'),
+              ],
+            ),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _rejectQuestion(QuizQuestion question) async {
+    final reasonController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.cancel, color: Colors.orange, size: 28),
+            SizedBox(width: 12),
+            Text('Từ chối câu hỏi'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Bạn có chắc muốn từ chối câu hỏi này?'),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.orange.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                question.question,
+                style: const TextStyle(fontWeight: FontWeight.w500),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: reasonController,
+              decoration: InputDecoration(
+                labelText: 'Lý do từ chối (tùy chọn)',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              maxLines: 2,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.orange),
+            icon: const Icon(Icons.cancel, size: 18),
+            label: const Text('Từ chối'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      final reason = reasonController.text.trim();
+      final success = await context.read<CourseService>().rejectQuizQuestion(
+        question.id,
+        reason: reason.isEmpty ? null : reason,
+      );
+      if (success) {
+        await _loadQuestions();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Row(
+                children: [
+                  Icon(Icons.info, color: Colors.white),
+                  SizedBox(width: 8),
+                  Text('Đã từ chối câu hỏi.'),
+                ],
+              ),
+              backgroundColor: Colors.orange,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          );
+        }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(Icons.error, color: Colors.white),
+                SizedBox(width: 8),
+                Text('Từ chối câu hỏi thất bại.'),
+              ],
+            ),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _deleteQuestion(QuizQuestion question) async {
@@ -1302,30 +1559,62 @@ class _QuizQuestionManagementScreenState
                         await _showQuestionDialog(question: question);
                       } else if (value == 'delete') {
                         await _deleteQuestion(question);
+                      } else if (value == 'approve') {
+                        await _approveQuestion(question);
+                      } else if (value == 'reject') {
+                        await _rejectQuestion(question);
                       }
                     },
-                    itemBuilder: (context) => [
-                      PopupMenuItem(
-                        value: 'edit',
-                        child: Row(
-                          children: [
-                            Icon(Icons.edit, color: Colors.blue[700], size: 20),
-                            const SizedBox(width: 12),
-                            const Text('Chỉnh sửa'),
-                          ],
+                    itemBuilder: (context) {
+                      final role = context.read<AuthService>().currentUserRole ?? 'student';
+                      final isAdmin = role == 'admin';
+                      
+                      return [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit, color: Colors.blue[700], size: 20),
+                              const SizedBox(width: 12),
+                              const Text('Chỉnh sửa'),
+                            ],
+                          ),
                         ),
-                      ),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.delete, color: Colors.red, size: 20),
-                            const SizedBox(width: 12),
-                            const Text('Xóa', style: TextStyle(color: Colors.red)),
-                          ],
+                        // Show approve/reject only for admin and unpublished questions
+                        if (isAdmin && !question.isPublished) ...[
+                          PopupMenuItem(
+                            value: 'approve',
+                            child: Row(
+                              children: [
+                                Icon(Icons.check_circle, color: Colors.green[700], size: 20),
+                                const SizedBox(width: 12),
+                                const Text('Phê duyệt'),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'reject',
+                            child: Row(
+                              children: [
+                                Icon(Icons.cancel, color: Colors.orange[700], size: 20),
+                                const SizedBox(width: 12),
+                                const Text('Từ chối'),
+                              ],
+                            ),
+                          ),
+                        ],
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.delete, color: Colors.red, size: 20),
+                              const SizedBox(width: 12),
+                              const Text('Xóa', style: TextStyle(color: Colors.red)),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ];
+                    },
                   ),
                 ],
               ),

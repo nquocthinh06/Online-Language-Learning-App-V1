@@ -184,49 +184,79 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     ),
                   )
                 else
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.35,
+                  Column(
                     children: [
-                      _buildStatCard(
-                        context,
-                        _StatItem(
-                          icon: Icons.people,
-                          value: _formatNumber(_stats['totalStudents'] ?? 0),
-                          label: 'Học viên',
-                          color: Colors.blue,
-                        ),
+                      // Main stats grid
+                      GridView.count(
+                        crossAxisCount: 2,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        childAspectRatio: 1.35,
+                        children: [
+                          _buildStatCard(
+                            context,
+                            _StatItem(
+                              icon: Icons.people,
+                              value: _formatNumber(_stats['totalStudents'] ?? 0),
+                              label: 'Học viên',
+                              color: Colors.blue,
+                            ),
+                          ),
+                          _buildStatCard(
+                            context,
+                            _StatItem(
+                              icon: Icons.school_outlined,
+                              value: _formatNumber(_stats['totalTeachers'] ?? 0),
+                              label: 'Giáo viên',
+                              color: Colors.teal,
+                            ),
+                          ),
+                          _buildStatCard(
+                            context,
+                            _StatItem(
+                              icon: Icons.book,
+                              value: _formatNumber(_stats['totalCourses'] ?? 0),
+                              label: 'Khóa học',
+                              color: Colors.green,
+                            ),
+                          ),
+                          _buildStatCard(
+                            context,
+                            _StatItem(
+                              icon: Icons.article_outlined,
+                              value: _formatNumber(_stats['totalLessons'] ?? 0),
+                              label: 'Bài học',
+                              color: Colors.orange,
+                            ),
+                          ),
+                        ],
                       ),
-                      _buildStatCard(
-                        context,
-                        _StatItem(
-                          icon: Icons.book,
-                          value: _formatNumber(_stats['totalCourses'] ?? 0),
-                          label: 'Khóa học',
-                          color: Colors.green,
-                        ),
-                      ),
-                      _buildStatCard(
-                        context,
-                        _StatItem(
-                          icon: Icons.school,
-                          value: _formatNumber(_stats['totalLessons'] ?? 0),
-                          label: 'Bài học',
-                          color: Colors.orange,
-                        ),
-                      ),
-                      _buildStatCard(
-                        context,
-                        _StatItem(
-                          icon: Icons.quiz,
-                          value: _formatNumber(_stats['totalQuizQuestions'] ?? 0),
-                          label: 'Câu hỏi Quiz',
-                          color: Colors.purple,
-                        ),
+                      const SizedBox(height: 12),
+                      // Secondary stats row
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildMiniStatCard(
+                              context,
+                              icon: Icons.quiz,
+                              value: _formatNumber(_stats['totalQuizQuestions'] ?? 0),
+                              label: 'Câu hỏi Quiz',
+                              color: Colors.purple,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildMiniStatCard(
+                              context,
+                              icon: Icons.trending_up,
+                              value: '${_stats['averageCompletionRate'] ?? 0}%',
+                              label: 'Hoàn thành TB',
+                              color: Colors.indigo,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -425,6 +455,58 @@ class _AdminDashboardState extends State<AdminDashboard> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniStatCard(
+    BuildContext context, {
+    required IconData icon,
+    required String value,
+    required String label,
+    required Color color,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withOpacity(0.22)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: color, size: 18),
+          ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+              Text(
+                label,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

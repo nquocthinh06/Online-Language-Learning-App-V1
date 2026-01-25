@@ -469,7 +469,7 @@ router.post('/quiz-questions', authenticateToken, requireTeacher, [
             audioUrl,
             type = 'multiple_choice',
             difficulty = 'medium',
-            isPublished = true
+            isPublished
         } = req.body;
 
         if (type !== 'fill_blank' && options.length < 2) {
@@ -492,22 +492,39 @@ router.post('/quiz-questions', authenticateToken, requireTeacher, [
                 'SELECT course_id FROM lessons WHERE id = ?',
                 [lessonId]
             );
-            resolvedCourseId = lessons[0]?.course_id;
+            if (lessons.length === 0) {
+                return res.status(404).json({
+                    success: false,
+                    message: 'Lesson not found'
+                });
+            }
+            resolvedCourseId = lessons[0].course_id;
         }
 
         if (!resolvedCourseId) {
+            return res.status(400).json({
+                success: false,
+                message: 'courseId is required'
+            });
+        }
+
+        // Check if course exists and get teacher_id
+        const [courses] = await pool.query(
+            'SELECT id, teacher_id, is_published FROM courses WHERE id = ?',
+            [resolvedCourseId]
+        );
+
+        if (courses.length === 0) {
             return res.status(404).json({
                 success: false,
                 message: 'Course not found'
             });
         }
 
-        const [courses] = await pool.query(
-            'SELECT teacher_id FROM courses WHERE id = ?',
-            [resolvedCourseId]
-        );
-        const teacherId = courses[0]?.teacher_id;
+        const course = courses[0];
+        const teacherId = course.teacher_id;
 
+        // Check permission: admin can manage any course, teacher can only manage their own courses
         if (req.user.role !== 'admin' && teacherId !== req.user.id) {
             return res.status(403).json({
                 success: false,
@@ -515,30 +532,47 @@ router.post('/quiz-questions', authenticateToken, requireTeacher, [
             });
         }
 
+        // Determine publish status:
+        // - Admin creates: use provided isPublished (default true)
+        // - Teacher creates: always false (needs admin approval)
+        let finalPublishStatus;
+        if (req.user.role === 'admin') {
+            finalPublishStatus = isPublished !== undefined ? isPublished : true;
+        } else {
+            // Teacher always creates unpublished content that needs approval
+            finalPublishStatus = false;
+        }
+
         const questionId = uuidv4();
+        
         await pool.query(
             `INSERT INTO quiz_questions 
        (id, lesson_id, course_id, question, options, correct_index, explanation, audio_url, type, difficulty, is_published)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 questionId,
-                lessonId,
+                lessonId || null,
                 resolvedCourseId,
                 question,
                 JSON.stringify(options),
                 correctIndex,
-                explanation,
-                audioUrl,
+                explanation || null,
+                audioUrl || null,
                 type,
                 difficulty,
-                isPublished
+                finalPublishStatus
             ]
         );
 
         res.status(201).json({
             success: true,
-            message: 'Quiz question created',
-            data: { id: questionId }
+            message: finalPublishStatus 
+                ? 'Quiz question created and published' 
+                : 'Quiz question created and pending approval',
+            data: { 
+                id: questionId,
+                isPublished: finalPublishStatus
+            }
         });
     } catch (error) {
         console.error('Create quiz question error:', error);
@@ -816,13 +850,49 @@ router.post('/quiz-submit', authenticateToken, [
             [timeSpentSeconds, totalQuestions, correctAnswers, score, JSON.stringify(answers), attemptId]
         );
 
+        // Get course_id from attempt for logging
+        const [attemptDetails] = await pool.query(
+            'SELECT course_id, lesson_id FROM quiz_attempts WHERE id = ?',
+            [attemptId]
+        );
+        const courseId = attemptDetails[0]?.course_id;
+        const lessonId = attemptDetails[0]?.lesson_id;
+
         // Update user progress
         await pool.query(
             `UPDATE user_progress 
              SET quizzes_taken = quizzes_taken + 1,
-                 average_score = (average_score * quizzes_taken + ?) / (quizzes_taken + 1)
+                 average_score = (average_score * quizzes_taken + ?) / (quizzes_taken + 1),
+                 total_xp = total_xp + ?
              WHERE user_id = ?`,
-            [score, req.user.id]
+            [score, Math.round(score / 10), req.user.id]
+        );
+
+        // Log learning activity for analytics
+        await pool.query(
+            `INSERT INTO learning_activities 
+             (user_id, activity_type, course_id, lesson_id, score, time_spent_seconds)
+             VALUES (?, 'quiz', ?, ?, ?, ?)`,
+            [req.user.id, courseId, lessonId, Math.round(score), timeSpentSeconds]
+        );
+
+        // Update streak based on quiz activity
+        await pool.query(
+            `UPDATE user_progress
+             SET last_active_date = CURDATE(),
+                 current_streak = CASE
+                   WHEN last_active_date = CURDATE() THEN current_streak
+                   WHEN last_active_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY) THEN current_streak + 1
+                   ELSE 1
+                 END,
+                 longest_streak = GREATEST(longest_streak,
+                   CASE
+                     WHEN last_active_date = CURDATE() THEN current_streak
+                     WHEN last_active_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY) THEN current_streak + 1
+                     ELSE 1
+                   END)
+             WHERE user_id = ?`,
+            [req.user.id]
         );
 
         res.json({
@@ -833,7 +903,8 @@ router.post('/quiz-submit', authenticateToken, [
                 score,
                 timeSpentSeconds,
                 totalQuestions,
-                correctAnswers
+                correctAnswers,
+                xpEarned: Math.round(score / 10)
             }
         });
     } catch (error) {

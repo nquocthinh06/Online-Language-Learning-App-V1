@@ -224,14 +224,15 @@ CREATE TABLE quiz_questions (
     correct_index INT NOT NULL,
     explanation TEXT,
     audio_url TEXT,
-    type ENUM('multiple_choice', 'true_false', 'matching') DEFAULT 'multiple_choice',
+    type ENUM('multiple_choice', 'true_false', 'matching', 'fill_blank') DEFAULT 'multiple_choice',
     difficulty ENUM('easy', 'medium', 'hard') DEFAULT 'medium',
-    is_published BOOLEAN DEFAULT TRUE,
+    is_published BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     
     FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE SET NULL,
     FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE SET NULL,
-    INDEX idx_course_quiz (course_id)
+    INDEX idx_course_quiz (course_id),
+    INDEX idx_is_published (is_published)
 ) ENGINE=InnoDB;
 
 -- ============================================

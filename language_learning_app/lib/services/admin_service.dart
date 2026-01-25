@@ -21,6 +21,63 @@ class AdminService {
     };
   }
 
+  /// Get student analytics stats
+  static Future<Map<String, dynamic>> getAnalyticsStats({
+    String period = 'today',
+  }) async {
+    try {
+      final response = await ApiService.get('/admin/analytics/stats?period=$period');
+      if (response.success && response.data is Map<String, dynamic>) {
+        return response.data as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return {
+      'newStudents': {'value': 0, 'change': 0},
+      'activeUsers': {'value': 0, 'change': 0},
+      'lessonsCompleted': {'value': 0, 'change': 0},
+      'avgStudyTime': {'value': 0, 'change': 0},
+    };
+  }
+
+  /// Get activity chart data
+  static Future<List<Map<String, dynamic>>> getActivityChart({
+    String period = '7days',
+  }) async {
+    try {
+      final response = await ApiService.get('/admin/analytics/chart?period=$period');
+      if (response.success && response.data is List) {
+        return List<Map<String, dynamic>>.from(response.data as List);
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  /// Get popular courses
+  static Future<List<Map<String, dynamic>>> getPopularCourses({
+    int limit = 5,
+  }) async {
+    try {
+      final response = await ApiService.get('/admin/analytics/popular-courses?limit=$limit');
+      if (response.success && response.data is List) {
+        return List<Map<String, dynamic>>.from(response.data as List);
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  /// Get recent activities
+  static Future<List<Map<String, dynamic>>> getRecentActivities({
+    int limit = 10,
+  }) async {
+    try {
+      final response = await ApiService.get('/admin/analytics/recent-activities?limit=$limit');
+      if (response.success && response.data is List) {
+        return List<Map<String, dynamic>>.from(response.data as List);
+      }
+    } catch (_) {}
+    return [];
+  }
+
   static Future<List<Map<String, dynamic>>> getUsers() async {
     try {
       final response = await ApiService.get('/admin/users');

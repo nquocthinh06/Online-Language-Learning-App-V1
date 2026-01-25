@@ -231,7 +231,8 @@ class CourseService extends ChangeNotifier {
   }
 
   /// Create quiz question (teacher/admin)
-  Future<bool> createQuizQuestion({
+  /// Returns a map with 'success' and optionally 'message' and 'isPublished'
+  Future<Map<String, dynamic>> createQuizQuestion({
     required String courseId,
     String? lessonId,
     required String question,
@@ -254,9 +255,16 @@ class CourseService extends ChangeNotifier {
         'difficulty': difficulty,
         if (isPublished != null) 'isPublished': isPublished,
       });
-      return response.success;
+      return {
+        'success': response.success,
+        'message': response.message,
+        'isPublished': response.data?['isPublished'],
+      };
     } catch (e) {
-      return false;
+      return {
+        'success': false,
+        'message': 'Network error: $e',
+      };
     }
   }
 
@@ -300,8 +308,36 @@ class CourseService extends ChangeNotifier {
     }
   }
 
+  /// Approve quiz question (admin only)
+  Future<bool> approveQuizQuestion(String questionId) async {
+    try {
+      final response = await ApiService.post('/admin/content/approve', {
+        'type': 'question',
+        'id': questionId,
+      });
+      return response.success;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Reject quiz question (admin only)
+  Future<bool> rejectQuizQuestion(String questionId, {String? reason}) async {
+    try {
+      final response = await ApiService.post('/admin/content/reject', {
+        'type': 'question',
+        'id': questionId,
+        if (reason != null) 'reason': reason,
+      });
+      return response.success;
+    } catch (e) {
+      return false;
+    }
+  }
+
   /// Create a new course (admin/teacher only)
-  Future<bool> createCourse(
+  /// Returns the created course ID if successful, null otherwise
+  Future<String?> createCourse(
     Course course, {
     bool includeUnpublished = false,
   }) async {
@@ -309,10 +345,12 @@ class CourseService extends ChangeNotifier {
       final response = await ApiService.post('/courses', course.toJson());
       if (response.success) {
         await loadCourses(includeUnpublished: includeUnpublished);
+        // Return the actual course ID from the backend
+        return response.data?['id'] as String?;
       }
-      return response.success;
+      return null;
     } catch (e) {
-      return false;
+      return null;
     }
   }
 

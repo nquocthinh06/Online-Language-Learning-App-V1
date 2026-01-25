@@ -2,62 +2,61 @@
   <img src="https://img.shields.io/badge/Flutter-3.38.5-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter"/>
   <img src="https://img.shields.io/badge/Node.js-18+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js"/>
   <img src="https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL"/>
-  <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="License"/>
+  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android"/>
 </p>
 
-<h1 align="center">Language Learning App</h1>
+<h1 align="center">🎓 Language Learning App</h1>
 
 <p align="center">
-  <strong>A comprehensive mobile application for online language learning</strong><br/>
-  Built with Flutter, Node.js, and MySQL
+  <strong>Ứng dụng học ngôn ngữ trực tuyến đầy đủ tính năng</strong><br/>
+  Xây dựng với Flutter, Node.js và MySQL
 </p>
 
 <p align="center">
-  <em>UTH - Software Engineering Project 2026</em>
+  <em>UTH - Dự án Công nghệ phần mềm 2026</em>
 </p>
 
 ---
 
-## Overview
+## 📋 Mục lục
 
-**Language Learning App** is a full-stack mobile application designed to facilitate online language learning. The platform supports multiple user roles (Student, Teacher, Admin) and provides features such as interactive courses, quizzes with multiple question types, progress tracking, and content management.
-
-### Key Highlights
-
-- **Multi-platform Support**: Flutter-based mobile app for Android/iOS
-- **Role-based Access Control**: Separate interfaces for Students, Teachers, and Admins
-- **Interactive Learning**: Multiple quiz types including MCQ, Fill-in-the-blank, and Translation
-- **Progress Tracking**: Real-time learning analytics and streak tracking
-- **Content Management**: Teachers can create and manage courses, lessons, and quiz questions
-- **Admin Dashboard**: User management, content moderation, and system statistics
-
----
-
-## Table of Contents
-
-- [Architecture](#architecture)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Database Setup](#database-setup)
-  - [Backend Setup](#backend-setup)
-  - [Mobile App Setup](#mobile-app-setup)
-- [API Documentation](#api-documentation)
-- [Features](#features)
-- [Security](#security)
-- [Troubleshooting](#troubleshooting)
-- [Contributing](#contributing)
-- [License](#license)
+- [Tổng quan](#-tổng-quan)
+- [Kiến trúc hệ thống](#-kiến-trúc-hệ-thống)
+- [Công nghệ sử dụng](#-công-nghệ-sử-dụng)
+- [Cấu trúc dự án](#-cấu-trúc-dự-án)
+- [Hướng dẫn cài đặt](#-hướng-dẫn-cài-đặt)
+- [API Documentation](#-api-documentation)
+- [Tính năng chính](#-tính-năng-chính)
+- [Bảo mật](#-bảo-mật)
+- [Xử lý sự cố](#-xử-lý-sự-cố)
 
 ---
 
-## Architecture
+## 📖 Tổng quan
+
+**Language Learning App** là ứng dụng di động full-stack được thiết kế để hỗ trợ học ngôn ngữ trực tuyến. Nền tảng hỗ trợ nhiều vai trò người dùng (Student, Teacher, Admin) với các tính năng như khóa học tương tác, bài kiểm tra đa dạng, theo dõi tiến độ và quản lý nội dung.
+
+### Điểm nổi bật
+
+| Tính năng | Mô tả |
+|-----------|-------|
+| **Phân quyền theo vai trò** | Giao diện riêng biệt cho Student, Teacher và Admin |
+| **Học tập tương tác** | Nhiều loại câu hỏi: Trắc nghiệm, Điền từ, Dịch thuật |
+| **Theo dõi tiến độ** | Phân tích học tập real-time và theo dõi streak |
+| **Quản lý nội dung** | Teacher tạo và quản lý khóa học, bài học, câu hỏi quiz |
+| **Dashboard Admin** | Quản lý người dùng, kiểm duyệt nội dung, thống kê hệ thống |
+| **Chat** | Nhắn tin trực tiếp giữa học viên và giáo viên |
+
+> ⚠️ **Lưu ý**: Dự án này được phát triển và test trên **Android Emulator**
+
+---
+
+## 🏗 Kiến trúc hệ thống
 
 ```
 ┌─────────────────┐      ┌─────────────────┐      ┌─────────────────┐
 │   Flutter App   │────▶│  Node.js API    │────▶│     MySQL       │
-│   (Frontend)    │◀────│   (Backend)     │◀────│   (Database)    │
+│   (Android)     │◀────│   (Backend)     │◀────│   (Database)    │
 └─────────────────┘     └─────────────────┘      └─────────────────┘
         │                       │
         │              ┌────────┴────────┐
@@ -68,43 +67,41 @@
 
 ---
 
-## Tech Stack
+## 🛠 Công nghệ sử dụng
 
-| Layer | Technology | Version |
-|-------|------------|---------|
+| Layer | Công nghệ | Phiên bản |
+|-------|-----------|-----------|
 | **Frontend** | Flutter + Dart | 3.38.5 |
 | **State Management** | Provider | 6.1.2 |
 | **Backend** | Node.js + Express | 18+ |
 | **Database** | MySQL | 8.0+ |
 | **Authentication** | JWT (jsonwebtoken) | 9.0.2 |
 | **Password Hashing** | bcryptjs | 2.4.3 |
-| **Validation** | express-validator | 7.0.1 |
 
-### Additional Libraries
-
-**Flutter Dependencies:**
-- `http` - HTTP client for API calls
+### Flutter Dependencies
+- `http` - HTTP client cho API calls
 - `shared_preferences` - Local storage
-- `audioplayers` - Audio playback
-- `fl_chart` - Charts and analytics visualization
-- `cached_network_image` - Image caching
+- `audioplayers` - Phát audio
+- `fl_chart` - Biểu đồ và phân tích
+- `cached_network_image` - Caching hình ảnh
 
-**Backend Dependencies:**
+### Backend Dependencies
 - `cors` - Cross-Origin Resource Sharing
-- `mysql2` - MySQL driver with Promise support
-- `uuid` - Unique identifier generation
-- `dotenv` - Environment variable management
+- `mysql2` - MySQL driver với Promise support
+- `uuid` - Tạo unique identifier
+- `dotenv` - Quản lý environment variables
+- `express-validator` - Validation
 
 ---
 
-## Project Structure
+## 📂 Cấu trúc dự án
 
 ```
 language_learning_app/
 │
 ├── backend/                          # Node.js REST API Server
 │   ├── config/
-│   │   └── database.js               # MySQL connection configuration
+│   │   └── database.js               # Cấu hình kết nối MySQL
 │   ├── middleware/
 │   │   └── auth.js                   # JWT authentication & authorization
 │   ├── routes/
@@ -123,6 +120,7 @@ language_learning_app/
 │   ├── schema.sql                    # Main database schema
 │   ├── add_quiz_attempts.sql         # Quiz attempts table
 │   ├── fix_permissions.sql           # Permission fixes
+│   ├── patch_course_approval_and_activity_type.sql
 │   └── reset_progress.sql            # Progress reset utility
 │
 ├── language_learning_app/            # Flutter Mobile Application
@@ -153,69 +151,62 @@ language_learning_app/
 │   ├── android/                      # Android configuration
 │   └── pubspec.yaml                  # Flutter dependencies
 │
-├── UI_UX Learning App/               # UI/UX Web Prototype (Vite + React)
-│   ├── src/
-│   │   └── components/               # React components
-│   └── package.json
-│
-├── SPEC_ALIGNMENT.md                 # Specification alignment document
+├── ERD.md                            # Database ERD documentation
 └── README.md                         # This file
 ```
 
 ---
 
-## Getting Started
+## 🚀 Hướng dẫn cài đặt
 
-### Prerequisites
+### Yêu cầu hệ thống
 
-Ensure you have the following installed on your development machine:
-
-| Tool | Version | Download |
-|------|---------|----------|
+| Công cụ | Phiên bản | Download |
+|---------|-----------|----------|
 | Flutter SDK | 3.38.5+ | [flutter.dev](https://flutter.dev/docs/get-started/install) |
 | Node.js | 18+ | [nodejs.org](https://nodejs.org/) |
 | MySQL Server | 8.0+ | [mysql.com](https://dev.mysql.com/downloads/) |
 | Android Studio | Latest | [developer.android.com](https://developer.android.com/studio) |
 | Java JDK | 17+ | [adoptium.net](https://adoptium.net/) |
 
-### Database Setup
+### Bước 1: Cài đặt Database
 
-1. **Create the database:**
+1. **Tạo database:**
 
 ```sql
 CREATE DATABASE language_learning_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-2. **Import the schema:**
+2. **Import schema:**
 
 ```bash
 mysql -u root -p language_learning_db < database/schema.sql
 ```
 
-3. **Apply additional patches (if needed):**
+3. **Áp dụng các patches (nếu cần):**
 
 ```bash
 mysql -u root -p language_learning_db < database/add_quiz_attempts.sql
 mysql -u root -p language_learning_db < database/patch_course_approval_and_activity_type.sql
 ```
 
-### Backend Setup
+### Bước 2: Cài đặt Backend
 
-1. **Navigate to the backend directory:**
+1. **Di chuyển vào thư mục backend:**
 
 ```bash
 cd backend
 ```
 
-2. **Install dependencies:**
+2. **Cài đặt dependencies:**
 
 ```bash
 npm install
 ```
 
-3. **Configure environment variables:**
+3. **Cấu hình environment variables:**
 
-Create a `.env` file in the `backend/` directory:
+Tạo file `.env` trong thư mục `backend/`:
 
 ```env
 # Server Configuration
@@ -234,223 +225,220 @@ JWT_SECRET=your_secure_secret_key_here
 JWT_EXPIRES_IN=7d
 ```
 
-4. **Seed default accounts (optional):**
+4. **Seed dữ liệu mẫu (tùy chọn):**
 
 ```bash
 node scripts/seed_admin_teacher.js
 ```
 
-This creates the following test accounts:
+Tài khoản được tạo:
 
-| Role | Email | Password |
-|------|-------|----------|
+| Vai trò | Email | Password |
+|---------|-------|----------|
 | Admin | admin@languageapp.com | admin123 |
 | Teacher | teacher@languageapp.com | teacher123 |
 
-5. **Start the server:**
+5. **Khởi động server:**
 
 ```bash
-# Development mode (with hot reload)
+# Development mode (có hot reload)
 npm run dev
 
 # Production mode
 npm start
 ```
 
-The server will be available at `http://localhost:3000`
+Server chạy tại: `http://localhost:3000`
 
-### Mobile App Setup
+### Bước 3: Cài đặt Flutter App (Android)
 
-1. **Navigate to the Flutter app directory:**
+1. **Di chuyển vào thư mục Flutter:**
 
 ```bash
 cd language_learning_app
 ```
 
-2. **Install Flutter dependencies:**
+2. **Cài đặt Flutter dependencies:**
 
 ```bash
 flutter pub get
 ```
 
-3. **Create an Android emulator:**
+3. **Tạo Android emulator:**
 
-Open Android Studio → Device Manager → Create Device → Select `Pixel 4a` with API 33 (Android 13)
+Mở Android Studio → Device Manager → Create Device → Chọn `Pixel 4a` với API 33 (Android 13)
 
-4. **Run the application:**
+4. **Chạy ứng dụng:**
 
 ```bash
 flutter run
 ```
 
-### API Base URL Configuration
+### Cấu hình API Base URL
 
-Configure the API base URL in the app based on your environment:
+Trong file `lib/services/api_service.dart`, cấu hình URL như sau:
 
-| Environment | Base URL |
-|-------------|----------|
-| Android Emulator | `http://10.0.2.2:3000/api` |
-| iOS Simulator | `http://localhost:3000/api` |
-| Physical Device | `http://YOUR_IP:3000/api` |
+| Môi trường | Base URL |
+|------------|----------|
+| **Android Emulator** | `http://10.0.2.2:3000/api` |
+| **Thiết bị vật lý** | `http://YOUR_IP:3000/api` |
+
+> **Lưu ý**: Android Emulator sử dụng `10.0.2.2` để truy cập localhost của máy host.
 
 ---
 
-## API Documentation
+## 📡 API Documentation
 
 ### Authentication Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/auth/register` | Register a new user |
-| `POST` | `/api/auth/login` | Authenticate user |
-| `GET` | `/api/auth/profile` | Get current user profile |
-| `PUT` | `/api/auth/profile` | Update user profile |
-| `POST` | `/api/auth/reset-password-request` | Request password reset email |
-| `POST` | `/api/auth/reset-password` | Reset password with token |
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| `POST` | `/api/auth/register` | Đăng ký tài khoản mới |
+| `POST` | `/api/auth/login` | Đăng nhập |
+| `GET` | `/api/auth/profile` | Lấy thông tin profile |
+| `PUT` | `/api/auth/profile` | Cập nhật profile |
+| `POST` | `/api/auth/reset-password-request` | Yêu cầu reset mật khẩu |
+| `POST` | `/api/auth/reset-password` | Reset mật khẩu với token |
 
 ### Course Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/courses` | List all courses (with pagination) |
-| `GET` | `/api/courses/:id` | Get course details |
-| `POST` | `/api/courses` | Create course (Teacher) |
-| `PUT` | `/api/courses/:id` | Update course |
-| `DELETE` | `/api/courses/:id` | Delete course |
-| `POST` | `/api/courses/:id/enroll` | Enroll in course |
-| `POST` | `/api/courses/:id/request-approval` | Request course approval |
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| `GET` | `/api/courses` | Danh sách khóa học (có phân trang) |
+| `GET` | `/api/courses/:id` | Chi tiết khóa học |
+| `POST` | `/api/courses` | Tạo khóa học (Teacher) |
+| `PUT` | `/api/courses/:id` | Cập nhật khóa học |
+| `DELETE` | `/api/courses/:id` | Xóa khóa học |
+| `POST` | `/api/courses/:id/enroll` | Đăng ký khóa học |
 
 ### Lesson & Quiz Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/lessons/course/:courseId` | Get lessons by course |
-| `GET` | `/api/lessons/:id` | Get lesson details |
-| `POST` | `/api/lessons` | Create lesson (Teacher) |
-| `PUT` | `/api/lessons/:id` | Update lesson |
-| `DELETE` | `/api/lessons/:id` | Delete lesson |
-| `GET` | `/api/lessons/quiz/:courseId` | Get quiz questions |
-| `POST` | `/api/lessons/quiz-start` | Start quiz attempt |
-| `POST` | `/api/lessons/quiz-submit` | Submit quiz answers |
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| `GET` | `/api/lessons/course/:courseId` | Bài học theo khóa học |
+| `GET` | `/api/lessons/:id` | Chi tiết bài học |
+| `POST` | `/api/lessons` | Tạo bài học (Teacher) |
+| `GET` | `/api/lessons/quiz/:courseId` | Lấy câu hỏi quiz |
+| `POST` | `/api/lessons/quiz-start` | Bắt đầu làm quiz |
+| `POST` | `/api/lessons/quiz-submit` | Nộp bài quiz |
 
 ### Admin Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/admin/users` | List all users |
-| `POST` | `/api/admin/users` | Create user |
-| `PUT` | `/api/admin/users/:id` | Update user (lock/unlock) |
-| `DELETE` | `/api/admin/users/:id` | Delete user |
-| `GET` | `/api/admin/content/pending` | Get pending content |
-| `POST` | `/api/admin/content/approve` | Approve content |
-| `GET` | `/api/admin/stats` | Get system statistics |
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| `GET` | `/api/admin/users` | Danh sách người dùng |
+| `POST` | `/api/admin/users` | Tạo người dùng |
+| `PUT` | `/api/admin/users/:id` | Cập nhật/Khóa tài khoản |
+| `DELETE` | `/api/admin/users/:id` | Xóa người dùng |
+| `GET` | `/api/admin/content/pending` | Nội dung chờ duyệt |
+| `POST` | `/api/admin/content/approve` | Phê duyệt nội dung |
 
 ### Progress Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/progress/summary` | Get learning progress summary |
-| `POST` | `/api/progress/add-xp` | Add experience points |
-| `POST` | `/api/progress/log-activity` | Log learning activity |
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| `GET` | `/api/progress/summary` | Tổng quan tiến độ học |
+| `POST` | `/api/progress/add-xp` | Thêm điểm kinh nghiệm |
+| `POST` | `/api/progress/log-activity` | Ghi nhận hoạt động |
 
 ---
 
-## Features
+## ✨ Tính năng chính
 
-### Student Features
+### Cho Học viên (Student)
+- Duyệt và đăng ký khóa học
+- Làm bài kiểm tra tương tác (MCQ, Điền từ, Dịch thuật)
+- Theo dõi tiến độ học tập và streak
+- Chat với giáo viên
+- Quản lý thông tin cá nhân
 
-- **Course Browsing**: Search, filter, and sort courses by various criteria
-- **Interactive Quizzes**: Multiple question types (MCQ, Fill-in-the-blank, Translation)
-- **Progress Tracking**: View learning statistics, streaks, and achievements
-- **Profile Management**: Update personal information and preferences
+### Cho Giáo viên (Teacher)
+- Tạo và quản lý khóa học
+- Xây dựng bài học có cấu trúc
+- Tạo câu hỏi quiz đa dạng
+- Gửi nội dung để Admin phê duyệt
 
-### Teacher Features
+### Cho Quản trị viên (Admin)
+- Quản lý tài khoản người dùng (CRUD)
+- Khóa/mở khóa tài khoản
+- Kiểm duyệt và phê duyệt nội dung
+- Xem thống kê hệ thống
 
-- **Course Management**: Create, edit, and delete courses
-- **Lesson Creation**: Build structured lessons with content
-- **Quiz Builder**: Create quiz questions with multiple formats
-- **Content Submission**: Submit content for admin approval
-
-### Admin Features
-
-- **User Management**: CRUD operations on user accounts
-- **Account Control**: Lock/unlock user accounts
-- **Content Moderation**: Review and approve pending content
-- **System Analytics**: View platform statistics and metrics
-
-### Additional Features (Beyond Specification)
-
-- **Chat System**: Real-time messaging with teachers
-- **Learning Schedule**: Calendar-based study planning
-- **Dark Mode**: Theme customization
-- **Flashcards**: Vocabulary learning cards
-- **Listening Exercises**: Audio-based lessons
+### Tính năng bổ sung
+- Hệ thống chat giữa Student và Teacher
+- Lịch học và nhắc nhở
+- Chế độ Dark Mode
+- Flashcards học từ vựng
+- Bài tập nghe
 
 ---
 
-## Security
+## 🔐 Bảo mật
 
 ### Authentication & Authorization
+- **JWT Tokens**: Xác thực dựa trên token với thời hạn 7 ngày
+- **Password Hashing**: bcrypt với 10 salt rounds
+- **Role-based Access**: Middleware bảo vệ routes theo vai trò
 
-- **JWT Tokens**: Secure token-based authentication with 7-day expiration
-- **Password Hashing**: bcrypt with 10 salt rounds
-- **Role-based Access**: Middleware guards for Student/Teacher/Admin routes
+### Bảo vệ dữ liệu
+- **SQL Injection Prevention**: Parameterized queries
+- **Input Validation**: express-validator trên tất cả endpoints
+- **CORS Configuration**: Kiểm soát truy cập cross-origin
 
-### Data Protection
-
-- **SQL Injection Prevention**: Parameterized queries throughout
-- **Input Validation**: express-validator on all endpoints
-- **CORS Configuration**: Controlled cross-origin access
-
-### Anti-Cheat Measures
-
-- **Quiz Time Tracking**: Records start and end times for each attempt
-- **Single Submission**: Prevents multiple submissions for the same quiz
-- **Answer Logging**: Stores user responses for review
+### Chống gian lận Quiz
+- **Quiz Time Tracking**: Ghi nhận thời gian bắt đầu và kết thúc
+- **Single Submission**: Ngăn nộp lại quiz đã hoàn thành
+- **Answer Logging**: Lưu trữ câu trả lời để review
 
 ---
 
-## Troubleshooting
+## 🔧 Xử lý sự cố
 
-| Issue | Solution |
-|-------|----------|
-| MySQL connection failed | Verify MySQL service is running: `net start mysql80` |
-| Port 3000 already in use | Kill existing process: `taskkill /F /IM node.exe` |
-| Flutter build failed | Clean and rebuild: `flutter clean && flutter pub get` |
-| No emulators available | Create emulator in Android Studio Device Manager |
-| API connection timeout | Check firewall settings and API base URL configuration |
-| JWT token expired | Re-login to obtain a new token |
+| Vấn đề | Giải pháp |
+|--------|-----------|
+| Không kết nối được MySQL | Kiểm tra MySQL đang chạy: `net start mysql80` |
+| Port 3000 đã được sử dụng | Tắt process: `taskkill /F /IM node.exe` |
+| Flutter build failed | Clean và rebuild: `flutter clean && flutter pub get` |
+| Không có emulator | Tạo emulator trong Android Studio Device Manager |
+| API connection timeout | Kiểm tra firewall và cấu hình API base URL |
+| JWT token expired | Đăng nhập lại để lấy token mới |
 
-### Useful Commands
+### Các lệnh hữu ích
 
 ```bash
-# Check Flutter environment
+# Kiểm tra môi trường Flutter
 flutter doctor
 
-# List connected devices
+# Liệt kê thiết bị kết nối
 flutter devices
 
-# Hot reload (while app is running)
+# Hot reload (khi app đang chạy)
 r
 
-# Hot restart (while app is running)
+# Hot restart (khi app đang chạy)
 R
 
-# Backend health check
+# Kiểm tra backend health
 curl http://localhost:3000/api/health
 ```
 
 ---
 
-## Testing
+## 📊 Database ERD
 
-### API Testing with cURL
+Xem chi tiết thiết kế database tại [ERD.md](./ERD.md)
+
+---
+
+## 🧪 Testing
+
+### Test API với cURL
 
 ```bash
 # Health check
 curl http://localhost:3000/api/health
 
-# Register new user
+# Đăng ký người dùng mới
 curl -X POST http://localhost:3000/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
@@ -462,43 +450,31 @@ curl -X POST http://localhost:3000/api/auth/register \
     "primaryLanguage": "English"
   }'
 
-# Login
+# Đăng nhập
 curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email": "test@example.com", "password": "password123"}'
 
-# Get courses (with auth token)
+# Lấy danh sách khóa học (có auth token)
 curl -H "Authorization: Bearer YOUR_TOKEN" \
   http://localhost:3000/api/courses
 ```
 
 ---
 
-## Contributing
+## 👥 Thành viên nhóm
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+Dự án được phát triển như một phần của môn học Công nghệ phần mềm tại Trường Đại học UTH.
 
 ---
 
-## License
+## 📄 License
 
-This project is developed as part of the Software Engineering course at UTH University.
-
----
-
-## Documentation
-
-- **Specification Alignment**: [SPEC_ALIGNMENT.md](./SPEC_ALIGNMENT.md)
-- **Backend Documentation**: [backend/README.md](./backend/README.md)
-- **UI/UX Prototype**: [UI_UX Learning App/README.md](./UI_UX%20Learning%20App/README.md)
+Dự án này được phát triển cho mục đích học tập trong môn Công nghệ phần mềm tại Đại học UTH.
 
 ---
 
 <p align="center">
   <strong>Language Learning App</strong><br/>
-  <em>UTH - Software Engineering Project 2026</em>
+  <em>UTH - Dự án Công nghệ phần mềm 2026</em>
 </p>

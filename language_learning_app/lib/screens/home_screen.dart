@@ -555,22 +555,40 @@ class _HomeScreenState extends State<HomeScreen> {
       const [Color(0xFF8B5CF6), Color(0xFFEC4899)],
       const [Color(0xFFF97316), Color(0xFFEF4444)],
       const [Color(0xFF38BDF8), Color(0xFF06B6D4)],
+      const [Color(0xFF10B981), Color(0xFF34D399)],
     ];
     final gradient = gradients[course.id.hashCode % gradients.length];
     final isNetworkImage = course.imageUrl.startsWith('http');
-    final progress = _getCourseProgress(course);
-    final progressLabel = '${(progress * 100).round()}%';
+    
+    // Get actual progress from database
+    final courseProgress = _courseProgress[course.id];
+    final completedLessons = courseProgress?.completedLessons ?? 0;
+    final totalLessons = courseProgress?.totalLessons ?? course.totalLessons;
+    final progress = totalLessons > 0 
+        ? (completedLessons / totalLessons).clamp(0.0, 1.0) 
+        : 0.0;
+    final progressPercent = (progress * 100).round();
+    final isCompleted = progressPercent >= 100;
+    final hasStarted = progressPercent > 0;
+
+    // Progress bar colors based on completion status
+    final progressColor = isCompleted 
+        ? const Color(0xFF10B981) // Green for completed
+        : gradient.first;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
+        border: isCompleted 
+            ? Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3), width: 2)
+            : null,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -583,206 +601,371 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           );
         },
-        borderRadius: BorderRadius.circular(24),
-        child: Row(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(
           children: [
-            SizedBox(
-              width: 100,
-              height: 100,
-              child: Stack(
-                children: [
-                  Container(
+            // Course Header with Image
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                  child: Container(
+                    height: 120,
+                    width: double.infinity,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: gradient),
-                      borderRadius: const BorderRadius.horizontal(
-                        left: Radius.circular(24),
+                      gradient: LinearGradient(
+                        colors: gradient,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
                     ),
-                  ),
-                  Positioned.fill(
-                    child: Opacity(
-                      opacity: isNetworkImage ? 0.35 : 1,
-                      child:
-                          isNetworkImage
-                              ? ClipRRect(
-                                borderRadius: const BorderRadius.horizontal(
-                                  left: Radius.circular(24),
-                                ),
-                                child: Image.network(
-                                  course.imageUrl,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Center(
-                                    child: Text(
-                                      course.imageUrl.isEmpty
-                                          ? '📘'
-                                          : course.imageUrl,
-                                      style: const TextStyle(fontSize: 32),
-                                    ),
-                                  ),
-                                ),
-                              )
-                              : Center(
-                                child: Text(
-                                  course.imageUrl.isEmpty ? '📘' : course.imageUrl,
-                                  style: const TextStyle(fontSize: 32),
-                                ),
-                              ),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: Center(
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.1),
-                              blurRadius: 8,
-                              offset: const Offset(0, 4),
+                    child: isNetworkImage
+                        ? Opacity(
+                            opacity: 0.4,
+                            child: Image.network(
+                              course.imageUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const SizedBox(),
                             ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.play_arrow_rounded,
-                          color: Color(0xFF7C3AED),
-                          size: 26,
-                        ),
+                          )
+                        : Center(
+                            child: Text(
+                              course.imageUrl.isEmpty ? '📚' : course.imageUrl,
+                              style: const TextStyle(fontSize: 48),
+                            ),
+                          ),
+                  ),
+                ),
+                // Completion badge
+                if (isCompleted)
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF10B981).withValues(alpha: 0.4),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.check_circle, color: Colors.white, size: 14),
+                          SizedBox(width: 4),
+                          Text(
+                            'Hoàn thành',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
+                  )
+                else
                   Positioned(
-                    bottom: 8,
-                    left: 8,
+                    top: 12,
+                    right: 12,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: Colors.white.withValues(alpha: 0.95),
                         borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
                       child: Text(
                         _formatLevel(course.level),
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF7C3AED),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: gradient.first,
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            course.title,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildLevelChip(course.level),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      course.description,
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 12,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 6,
-                      children: [
-                        _buildMetaItem(
-                          icon: Icons.person_outline,
-                          label: course.teacherName ?? 'Giảng viên',
-                        ),
-                        _buildMetaItem(
-                          icon: Icons.menu_book,
-                          label: '${course.totalLessons} bài',
-                        ),
-                        _buildMetaItem(
-                          icon: Icons.star,
-                          label: course.rating.toStringAsFixed(1),
+                // Play button
+                Positioned(
+                  bottom: -24,
+                  left: 20,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.15),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
                         ),
                       ],
                     ),
-                    if (course.tags.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      _buildTagChips(course.tags),
-                    ],
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: LinearProgressIndicator(
-                              value: progress,
-                              backgroundColor: Colors.grey.shade200,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                gradient.first,
-                              ),
-                              minHeight: 8,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          progressLabel,
-                          style: TextStyle(
-                            color: Colors.grey[600],
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF7C3AED)
-                                .withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Text(
-                            'Tiếp tục',
-                            style: TextStyle(
-                              color: Color(0xFF7C3AED),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: Icon(
+                      isCompleted ? Icons.replay_rounded : Icons.play_arrow_rounded,
+                      color: isCompleted ? const Color(0xFF10B981) : const Color(0xFF7C3AED),
+                      size: 28,
                     ),
-                  ],
+                  ),
                 ),
+              ],
+            ),
+            // Course Content
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 32, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Title and Rating
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          course.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 17,
+                            height: 1.2,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 14),
+                            const SizedBox(width: 2),
+                            Text(
+                              course.rating.toStringAsFixed(1),
+                              style: const TextStyle(
+                                color: Color(0xFFB45309),
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  // Description
+                  Text(
+                    course.description,
+                    style: TextStyle(
+                      color: Colors.grey[600],
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 12),
+                  // Meta info
+                  Row(
+                    children: [
+                      _buildMetaChip(
+                        icon: Icons.person_outline_rounded,
+                        label: course.teacherName ?? 'Giảng viên',
+                        color: const Color(0xFF6366F1),
+                      ),
+                      const SizedBox(width: 8),
+                      _buildMetaChip(
+                        icon: Icons.menu_book_rounded,
+                        label: '${course.totalLessons} bài học',
+                        color: const Color(0xFF8B5CF6),
+                      ),
+                    ],
+                  ),
+                  if (course.tags.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    _buildTagChips(course.tags),
+                  ],
+                  const SizedBox(height: 16),
+                  // Progress Section
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isCompleted 
+                          ? const Color(0xFFECFDF5)
+                          : hasStarted 
+                              ? const Color(0xFFF5F3FF)
+                              : Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  isCompleted 
+                                      ? Icons.emoji_events_rounded
+                                      : hasStarted 
+                                          ? Icons.trending_up_rounded
+                                          : Icons.play_circle_outline_rounded,
+                                  color: isCompleted 
+                                      ? const Color(0xFF10B981)
+                                      : hasStarted 
+                                          ? const Color(0xFF7C3AED)
+                                          : Colors.grey[500],
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  isCompleted 
+                                      ? 'Đã hoàn thành khóa học!'
+                                      : hasStarted 
+                                          ? 'Đang học: $completedLessons/$totalLessons bài'
+                                          : 'Chưa bắt đầu',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: isCompleted 
+                                        ? const Color(0xFF059669)
+                                        : hasStarted 
+                                            ? const Color(0xFF6D28D9)
+                                            : Colors.grey[600],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: isCompleted 
+                                    ? const Color(0xFF10B981)
+                                    : hasStarted 
+                                        ? const Color(0xFF7C3AED)
+                                        : Colors.grey[400],
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '$progressPercent%',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        // Progress bar with animated gradient
+                        Stack(
+                          children: [
+                            Container(
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            FractionallySizedBox(
+                              widthFactor: progress,
+                              child: Container(
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: isCompleted 
+                                        ? [const Color(0xFF10B981), const Color(0xFF34D399)]
+                                        : [progressColor, progressColor.withValues(alpha: 0.7)],
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                  boxShadow: progress > 0 ? [
+                                    BoxShadow(
+                                      color: progressColor.withValues(alpha: 0.4),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ] : null,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        // Action button
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => CourseDetailScreen(course: course),
+                                ),
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: isCompleted 
+                                  ? const Color(0xFF10B981)
+                                  : const Color(0xFF7C3AED),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  isCompleted 
+                                      ? Icons.replay_rounded
+                                      : hasStarted 
+                                          ? Icons.play_arrow_rounded
+                                          : Icons.rocket_launch_rounded,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  isCompleted 
+                                      ? 'Học lại'
+                                      : hasStarted 
+                                          ? 'Tiếp tục học'
+                                          : 'Bắt đầu học',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -791,17 +974,32 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildMetaItem({required IconData icon, required String label}) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: Colors.grey[500]),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(color: Colors.grey[600], fontSize: 11),
-        ),
-      ],
+  Widget _buildMetaChip({
+    required IconData icon,
+    required String label,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -830,34 +1028,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildLevelChip(String? level) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3E8FF),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        _formatLevel(level),
-        style: const TextStyle(
-          fontSize: 10,
-          color: Color(0xFF7C3AED),
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
   double _getCourseProgress(Course course) {
     final stored = _courseProgress[course.id];
-    if (stored != null && stored.progressPercent > 0) {
+    if (stored != null) {
+      if (stored.totalLessons > 0) {
+        return (stored.completedLessons / stored.totalLessons).clamp(0.0, 1.0);
+      }
       return (stored.progressPercent / 100).clamp(0.0, 1.0);
     }
-    final title = course.title.toLowerCase();
-    if (title.contains('giao tiếp')) return 0.65;
-    if (title.contains('nhật')) return 0.30;
-    if (title.contains('hàn')) return 0.45;
-    return 0.4;
+    return 0.0;
   }
 
   List<Course> _getFallbackCourses() {
