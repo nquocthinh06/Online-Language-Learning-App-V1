@@ -1,0 +1,37 @@
+# Docker Compose Override for Production
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+version: '3.8'
+
+services:
+  db:
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    # Don't expose ports in production (access via internal network only)
+    ports: []
+
+  backend:
+    restart: always
+    environment:
+      NODE_ENV: production
+    # Production-specific settings
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Disable phpMyAdmin in production
+  phpmyadmin:
+    profiles:
+      - disabled
